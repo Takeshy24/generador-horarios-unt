@@ -27,6 +27,7 @@ import {
 } from "@/types/declaracion-carga";
 import { EstadoDeclaracionBadge } from "@/components/declaracion-carga/EstadoDeclaracionBadge";
 import { HorasResumen } from "@/components/declaracion-carga/HorasResumen";
+import { descargarPdfAutenticado } from "@/lib/download";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -43,6 +44,7 @@ export default function DetalleDeclaracionPage() {
   const [dialogRechazar, setDialogRechazar] = useState(false);
   const [motivoRechazo, setMotivoRechazo] = useState("");
   const [busy, setBusy] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
   const token = session?.user.access_token;
 
@@ -130,9 +132,21 @@ export default function DetalleDeclaracionPage() {
     }
   }
 
-  function descargarPDF() {
+  async function descargarPDF() {
     if (!token || !declaracion) return;
-    window.open(`${API}/api/horario/pdf/declaracion-carga/${declaracion.id}`, "_blank");
+    setDownloading(true);
+    setError(null);
+    try {
+      await descargarPdfAutenticado(
+        `${API}/api/horario/pdf/declaracion-carga/${declaracion.id}`,
+        token,
+        `declaracion_carga_${declaracion.id}.pdf`,
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Error al descargar el PDF");
+    } finally {
+      setDownloading(false);
+    }
   }
 
   if (status === "loading" || loading) {
@@ -172,8 +186,8 @@ export default function DetalleDeclaracionPage() {
         </div>
         <div className="flex items-center gap-2">
           <EstadoDeclaracionBadge estado={declaracion.estado} />
-          <Button variant="outline" size="sm" onClick={descargarPDF} className="gap-2">
-            <Download className="h-4 w-4" />
+          <Button variant="outline" size="sm" onClick={descargarPDF} disabled={downloading} className="gap-2">
+            {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
             Descargar PDF
           </Button>
         </div>

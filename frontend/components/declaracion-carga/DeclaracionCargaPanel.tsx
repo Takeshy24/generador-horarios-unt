@@ -12,6 +12,7 @@ import { TIPO_ACTIVIDAD_LABELS, type ActividadNoLectiva, type DeclaracionCargaHo
 import { ActividadDialog } from "./ActividadDialog";
 import { EstadoDeclaracionBadge } from "./EstadoDeclaracionBadge";
 import { HorasResumen } from "./HorasResumen";
+import { descargarPdfAutenticado } from "@/lib/download";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -33,6 +34,7 @@ export function DeclaracionCargaPanel({ declaracion, onChange }: Props) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<ActividadNoLectiva | null>(null);
   const [busy, setBusy] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionOk, setActionOk] = useState<string | null>(null);
 
@@ -139,10 +141,21 @@ export function DeclaracionCargaPanel({ declaracion, onChange }: Props) {
     }
   }
 
-  function descargarPDF() {
+  async function descargarPDF() {
     if (!token) return;
-    const url = `${API}/api/horario/pdf/declaracion-carga/${declaracion.id}`;
-    window.open(url, "_blank");
+    setDownloading(true);
+    setActionError(null);
+    try {
+      await descargarPdfAutenticado(
+        `${API}/api/horario/pdf/declaracion-carga/${declaracion.id}`,
+        token,
+        `declaracion_carga_${declaracion.id}.pdf`,
+      );
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Error al descargar el PDF");
+    } finally {
+      setDownloading(false);
+    }
   }
 
   return (
@@ -156,8 +169,8 @@ export function DeclaracionCargaPanel({ declaracion, onChange }: Props) {
         </div>
         <div className="flex items-center gap-2">
           <EstadoDeclaracionBadge estado={declaracion.estado} />
-          <Button variant="outline" size="sm" onClick={descargarPDF} className="gap-2">
-            <Download className="h-4 w-4" />
+          <Button variant="outline" size="sm" onClick={descargarPDF} disabled={downloading} className="gap-2">
+            {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
             PDF
           </Button>
         </div>
