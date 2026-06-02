@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Clock, BookOpen, Calendar, CheckCircle2, AlertCircle, ArrowRight, BookMarked } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { DeclaracionCargaCard } from "@/components/declaracion-carga/DeclaracionCargaCard";
 
 async function getDocenteMe(token: string) {
   try {
@@ -56,7 +57,7 @@ export default async function DocenteDashboard() {
         )}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
         <Link href="/docente/disponibilidad" className="group">
           <Card className="hover:shadow-lg transition-all duration-300 cursor-pointer border-border/50 hover:border-primary/30 h-full">
             <CardHeader className="pb-3">
@@ -106,6 +107,8 @@ export default async function DocenteDashboard() {
             </CardContent>
           </Card>
         </Link>
+
+        <DeclaracionCargaCard />
 
         <Link href="/docente/horario" className="group">
           <Card className="hover:shadow-lg transition-all duration-300 cursor-pointer border-warning/30 bg-warning/5 h-full">
