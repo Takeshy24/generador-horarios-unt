@@ -205,7 +205,7 @@ export default function SecretariaDashboard() {
             Administración del Bidding System para el semestre {semestre?.codigo || "..."}
           </p>
         </div>
-        <Button onClick={fetchData} variant="outline" size="sm" className="gap-2">
+        <Button onClick={() => fetchData()} variant="outline" size="sm" className="gap-2">
           <RefreshCcw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} /> Refrescar Datos
         </Button>
       </div>

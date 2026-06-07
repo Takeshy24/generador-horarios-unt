@@ -20,7 +20,7 @@ const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const categorySchema = z.object({
   tipo: z.string(),
   descripcion: z.string(),
-  horas_semanales: z.coerce.number().min(0, "No negativo").default(0),
+  horas_semanales: z.coerce.number().min(0, "No negativo"),
 }).refine(data => data.horas_semanales === 0 || data.descripcion.trim().length > 0, {
   message: "Descripción requerida si horas > 0",
   path: ["descripcion"],
@@ -53,7 +53,8 @@ export default function DeclaracionCargaPage() {
   const [topeRegimen, setTopeRegimen] = useState<number>(40);
 
   const form = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    resolver: zodResolver(formSchema) as any,
     defaultValues: {
       preparacion: { tipo: "otras", descripcion: "Preparación de Clases y Evaluación", horas_semanales: 0 },
       investigacion: { tipo: "investigacion", descripcion: "", horas_semanales: 0 },

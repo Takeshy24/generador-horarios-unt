@@ -46,6 +46,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
   ],
   secretaria: [
     { label: "Centro de Comando", href: "/secretaria", icon: <Calendar className="h-4 w-4" /> },
+    { label: "Asignación de Carga", href: "/secretaria/asignaciones", icon: <ClipboardList className="h-4 w-4" /> },
   ],
 };
 

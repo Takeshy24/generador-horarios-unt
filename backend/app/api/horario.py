@@ -21,7 +21,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
-from sqlalchemy import select, func
+from sqlalchemy import select, func, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -1030,7 +1030,7 @@ async def ocupacion_general(
             "aula_id": b.HorarioBloque.aula_id,
             "tipo_componente": b.ComponenteAProgramar.tipo.value,
             "ciclo": b.Curso.ciclo,
-            "docente_id": b.HorarioBloque.docente_id
+            "docente_id": b.ComponenteAProgramar.docente_id
         }
         for b in bloques
     ]
@@ -1061,12 +1061,13 @@ async def mi_carga_bidding(
     )
     comps = (await db.execute(stmt_comp)).all()
 
-    # Obtener los bloques ya asignados
+    # Obtener los bloques ya asignados (docente_id lives on ComponenteAProgramar, not HorarioBloque)
     stmt_bloq = (
         select(HorarioBloque)
+        .join(ComponenteAProgramar, HorarioBloque.componente_id == ComponenteAProgramar.id)
         .where(
             HorarioBloque.semestre_id == semestre_id,
-            HorarioBloque.docente_id == user.docente_id
+            ComponenteAProgramar.docente_id == user.docente_id
         )
     )
     bloques = (await db.execute(stmt_bloq)).scalars().all()
@@ -1087,7 +1088,7 @@ async def mi_carga_bidding(
             "horas_totales": comp.horas_semanales,
             "horas_ubicadas": horas_ubicadas,
             "horas_pendientes": max(0, comp.horas_semanales - horas_ubicadas),
-            "duracion_bloque": comp.duracion_bloque,
+            "duracion_bloque": min(comp.horas_semanales, 2) if (comp.horas_semanales - horas_ubicadas) >= 2 else 1,
             "ciclo": cur.ciclo
         })
 
@@ -1186,7 +1187,6 @@ async def guardar_bloque_bidding(
         seccion_id=sec.id,
         docente_id=comp.docente_id,
         horas_semanales=comp.horas_semanales,
-        duracion_bloque=comp.duracion_bloque,
         curso_nombre=cur.nombre
     )
 
@@ -1219,7 +1219,6 @@ async def guardar_bloque_bidding(
     nuevo_bloque = HorarioBloque(
         semestre_id=req.semestre_id,
         componente_id=req.componente_id,
-        docente_id=user.docente_id,
         aula_id=req.aula_id,
         dia=dia_enum,
         hora_inicio=h_inicio,
@@ -1256,11 +1255,16 @@ async def eliminar_bloque_bidding(
     if not turno:
         raise HTTPException(status_code=403, detail="No puedes modificar la grilla porque tu turno ya no está activo.")
 
-    bloque = (await db.execute(select(HorarioBloque).where(HorarioBloque.id == bloque_id))).scalar_one_or_none()
+    bloque_res = await db.execute(
+        select(HorarioBloque)
+        .where(HorarioBloque.id == bloque_id)
+        .options(selectinload(HorarioBloque.componente))
+    )
+    bloque = bloque_res.scalar_one_or_none()
     if not bloque:
         raise HTTPException(status_code=404, detail="Bloque no encontrado")
 
-    if bloque.docente_id != user.docente_id:
+    if bloque.componente.docente_id != user.docente_id:
         raise HTTPException(status_code=403, detail="No puedes eliminar un bloque que no es tuyo")
 
     await db.delete(bloque)

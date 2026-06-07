@@ -81,7 +81,7 @@ export function DeclaracionCargaPanel({
           <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
             <div
               className={`h-full transition-all duration-500 ease-in-out ${progressColor}`}
-              style={{ width: \`\${progreso}%\` }}
+              style={{ width: `${progreso}%` }}
             />
           </div>
 

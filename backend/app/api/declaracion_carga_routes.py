@@ -9,7 +9,7 @@ from app.api.auth_routes import get_current_user
 from app.core.db import get_db
 from app.models import (
     User, Docente, Semestre, DeclaracionCargaHoraria, ActividadNoLectiva,
-    HorarioBloque, TurnoDocente, DeclaracionJurada
+    HorarioBloque, ComponenteAProgramar, TurnoDocente, DeclaracionJurada
 )
 from app.models.enums import (
     RoleEnum, TipoActividadNoLectivaEnum, EstadoDeclaracionEnum, EstadoTurnoEnum
@@ -54,8 +54,10 @@ async def get_carga_no_lectiva(
     tope = TOPES_REGIMEN.get(docente.regimen, 40)
 
     bloques = (await db.execute(
-        select(HorarioBloque).where(
-            HorarioBloque.docente_id == current_user.docente_id,
+        select(HorarioBloque)
+        .join(ComponenteAProgramar, HorarioBloque.componente_id == ComponenteAProgramar.id)
+        .where(
+            ComponenteAProgramar.docente_id == current_user.docente_id,
             HorarioBloque.semestre_id == semestre_id
         )
     )).scalars().all()
@@ -119,8 +121,10 @@ async def save_carga_no_lectiva(
 
     # 3. Calculate Lectiva from HorarioBloque
     bloques = (await db.execute(
-        select(HorarioBloque).where(
-            HorarioBloque.docente_id == current_user.docente_id,
+        select(HorarioBloque)
+        .join(ComponenteAProgramar, HorarioBloque.componente_id == ComponenteAProgramar.id)
+        .where(
+            ComponenteAProgramar.docente_id == current_user.docente_id,
             HorarioBloque.semestre_id == payload.semestre_id
         )
     )).scalars().all()
@@ -207,8 +211,10 @@ async def finalizar_declaracion(
 
     # Actualizar horas lectivas por si el docente guardó bloques después de guardar no-lectivas
     bloques = (await db.execute(
-        select(HorarioBloque).where(
-            HorarioBloque.docente_id == current_user.docente_id,
+        select(HorarioBloque)
+        .join(ComponenteAProgramar, HorarioBloque.componente_id == ComponenteAProgramar.id)
+        .where(
+            ComponenteAProgramar.docente_id == current_user.docente_id,
             HorarioBloque.semestre_id == semestre_id
         )
     )).scalars().all()
