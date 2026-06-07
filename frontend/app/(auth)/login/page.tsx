@@ -16,6 +16,7 @@ const ROLE_HOME: Record<string, string> = {
   director_escuela: "/director-escuela",
   director_depto: "/director-depto",
   docente: "/docente",
+  secretaria: "/secretaria",
 };
 
 export default function LoginPage() {

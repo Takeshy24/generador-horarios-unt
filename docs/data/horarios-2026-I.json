@@ -1,0 +1,460 @@
+{
+  "semestre": "2026-I",
+  "escuela": "Ingeniería de Sistemas",
+  "facultad": "Ingeniería",
+  "universidad": "Universidad Nacional de Trujillo",
+  "ciclos": {
+    "I": {
+      "cursos": [
+        {
+          "numero": 1,
+          "docente": "Marcelino Torres Villanueva",
+          "curso": "Introducción a la Programación",
+          "sesiones": [
+            { "dia": "Lunes", "hora_inicio": "07:00", "hora_fin": "09:00", "aula": "A-307" },
+            { "dia": "Lunes", "hora_inicio": "14:00", "hora_fin": "16:00", "aula": "Lab. 3" },
+            { "dia": "Lunes", "hora_inicio": "16:00", "hora_fin": "18:00", "aula": "Lab. 3" }
+          ]
+        },
+        {
+          "numero": 2,
+          "docente": "Alberto Mendoza de los Santos",
+          "curso": "Introducción a la Ing. de Sistemas",
+          "sesiones": [
+            { "dia": "Martes", "hora_inicio": "07:00", "hora_fin": "10:00", "aula": "A-307" }
+          ]
+        },
+        {
+          "numero": 3,
+          "docente": "Paul Cotrina Castellanos",
+          "curso": "Introducción a la Programación",
+          "sesiones": [
+            { "dia": "Jueves", "hora_inicio": "09:00", "hora_fin": "11:00", "aula": "Lab. 4" },
+            { "dia": "Jueves", "hora_inicio": "11:00", "hora_fin": "13:00", "aula": "Lab. 4" }
+          ]
+        },
+        {
+          "numero": 4,
+          "docente": "Bertha Urtecho Zavaleta",
+          "curso": "Desarrollo Personal",
+          "sesiones": [
+            { "dia": "Viernes", "hora_inicio": "09:00", "hora_fin": "13:00", "aula": "TC - Ing. Industrial" }
+          ]
+        },
+        {
+          "numero": 5,
+          "docente": "Jose Luis Ponte Bejarano",
+          "curso": "Des. Pensamiento Lógico Matemático",
+          "sesiones": [
+            { "dia": "Martes", "hora_inicio": "10:00", "hora_fin": "13:00", "aula": "A-307" },
+            { "dia": "Viernes", "hora_inicio": "07:00", "hora_fin": "09:00", "aula": "A-307" }
+          ]
+        },
+        {
+          "numero": 6,
+          "docente": "Jorge Luis Rios Gonzales",
+          "curso": "Lectura Crítica y Redacción",
+          "sesiones": [
+            { "dia": "Jueves", "hora_inicio": "14:00", "hora_fin": "18:00", "aula": "A-303" }
+          ]
+        },
+        {
+          "numero": 7,
+          "docente": "Segundo Guibar Obeso",
+          "curso": "Intro. al Análisis Matemático",
+          "sesiones": [
+            { "dia": "Lunes", "hora_inicio": "09:00", "hora_fin": "11:00", "aula": "A-307" },
+            { "dia": "Lunes", "hora_inicio": "11:00", "hora_fin": "13:00", "aula": "A-307" },
+            { "dia": "Martes", "hora_inicio": "16:00", "hora_fin": "18:00", "aula": "A-307" }
+          ]
+        },
+        {
+          "numero": 8,
+          "docente": "Miguel Ipanaque Zapata",
+          "curso": "Estadística General",
+          "sesiones": [
+            { "dia": "Jueves", "hora_inicio": "07:00", "hora_fin": "09:00", "aula": "TC - Ing. Industrial" }
+          ]
+        },
+        {
+          "numero": 9,
+          "docente": "Martha Cardoso",
+          "curso": "Estadística General",
+          "sesiones": [
+            { "dia": "Viernes", "hora_inicio": "14:00", "hora_fin": "16:00", "aula": "A-303" },
+            { "dia": "Viernes", "hora_inicio": "16:00", "hora_fin": "18:00", "aula": "TC - Ing. Industrial" }
+          ]
+        }
+      ]
+    },
+    "III": {
+      "cursos": [
+        {
+          "numero": 1,
+          "docente": "Zoraida Vidal Melgarejo",
+          "curso": "Prog. Orientada a Objetos II",
+          "sesiones": [
+            { "dia": "Lunes", "hora_inicio": "09:00", "hora_fin": "13:00", "aula": "Lab. 2" },
+            { "dia": "Martes", "hora_inicio": "09:00", "hora_fin": "13:00", "aula": "Lab. 2" },
+            { "dia": "Martes", "hora_inicio": "14:00", "hora_fin": "16:00", "aula": "I-4" },
+            { "dia": "Viernes", "hora_inicio": "09:00", "hora_fin": "13:00", "aula": "Lab. 4" }
+          ]
+        },
+        {
+          "numero": 2,
+          "docente": "Everson Agreda Gamboa",
+          "curso": "Sistémica",
+          "sesiones": [
+            { "dia": "Miércoles", "hora_inicio": "09:00", "hora_fin": "12:00", "aula": "A-307" },
+            { "dia": "Miércoles", "hora_inicio": "14:00", "hora_fin": "16:00", "aula": "Lab. 3" },
+            { "dia": "Miércoles", "hora_inicio": "16:00", "hora_fin": "18:00", "aula": "Lab. 3" },
+            { "dia": "Jueves", "hora_inicio": "16:00", "hora_fin": "18:00", "aula": "Lab. 3" }
+          ]
+        },
+        {
+          "numero": 3,
+          "docente": "Juan Carlos Obando Roldán",
+          "curso": "Ingeniería Gráfica",
+          "sesiones": [
+            { "dia": "Miércoles", "hora_inicio": "07:00", "hora_fin": "09:00", "aula": "A-303" },
+            { "dia": "Jueves", "hora_inicio": "07:00", "hora_fin": "10:00", "aula": "Lab. 1" },
+            { "dia": "Jueves", "hora_inicio": "10:00", "hora_fin": "13:00", "aula": "Lab. 1" }
+          ]
+        },
+        {
+          "numero": 4,
+          "docente": "Marcos Ferrer Reyna",
+          "curso": "Matemática Aplicada",
+          "sesiones": [
+            { "dia": "Miércoles", "hora_inicio": "18:00", "hora_fin": "21:00", "aula": "A-303" },
+            { "dia": "Jueves", "hora_inicio": "14:00", "hora_fin": "16:00", "aula": "TC - Ing. Industrial" }
+          ]
+        },
+        {
+          "numero": 5,
+          "docente": "Teresita Rojas Garcia",
+          "curso": "Estadística Aplicada",
+          "sesiones": [
+            { "dia": "Martes", "hora_inicio": "16:00", "hora_fin": "18:00", "aula": "A-303" },
+            { "dia": "Jueves", "hora_inicio": "18:00", "hora_fin": "21:00", "aula": "TC - Ing. Industrial" },
+            { "dia": "Viernes", "hora_inicio": "07:00", "hora_fin": "09:00", "aula": "TC - Ing. Industrial" },
+            { "dia": "Viernes", "hora_inicio": "16:00", "hora_fin": "18:00", "aula": "A-303" }
+          ]
+        },
+        {
+          "numero": 6,
+          "docente": "Juan Carrascal Cabanillas",
+          "curso": "Administración General",
+          "sesiones": [
+            { "dia": "Lunes", "hora_inicio": "07:00", "hora_fin": "09:00", "aula": "TC - Ing. Industrial" },
+            { "dia": "Martes", "hora_inicio": "07:00", "hora_fin": "09:00", "aula": "Pabellón Ing. Industrial" }
+          ]
+        },
+        {
+          "numero": 7,
+          "docente": "Vilma Mendez Gil",
+          "curso": "Física Electrónica",
+          "sesiones": [
+            { "dia": "Lunes", "hora_inicio": "15:00", "hora_fin": "20:00", "aula": "A-307" },
+            { "dia": "Miércoles", "hora_inicio": "14:00", "hora_fin": "16:00", "aula": "Lab. Física" },
+            { "dia": "Miércoles", "hora_inicio": "16:00", "hora_fin": "18:00", "aula": "Lab. Física" },
+            { "dia": "Jueves", "hora_inicio": "07:00", "hora_fin": "09:00", "aula": "Lab. Física" },
+            { "dia": "Jueves", "hora_inicio": "09:00", "hora_fin": "11:00", "aula": "Lab. Física" }
+          ]
+        },
+        {
+          "numero": 8,
+          "docente": "Sheyla Laura Escobedo Rodriguez",
+          "curso": "Psicología Organizacional (e)",
+          "tipo": "electivo",
+          "sesiones": [
+            { "dia": "Martes", "hora_inicio": "18:00", "hora_fin": "20:00", "aula": "A-311" },
+            { "dia": "Viernes", "hora_inicio": "18:00", "hora_fin": "20:00", "aula": "A-311" }
+          ]
+        }
+      ]
+    },
+    "V": {
+      "cursos": [
+        {
+          "numero": 1,
+          "docente": "Luis Boy Chavil",
+          "curso": "Ingeniería de Datos I",
+          "sesiones": [
+            { "dia": "Lunes", "hora_inicio": "07:00", "hora_fin": "10:00", "aula": "A-303" },
+            { "dia": "Lunes", "hora_inicio": "10:00", "hora_fin": "13:00", "aula": "Lab. 4" },
+            { "dia": "Martes", "hora_inicio": "07:00", "hora_fin": "10:00", "aula": "Lab. 4" },
+            { "dia": "Martes", "hora_inicio": "10:00", "hora_fin": "13:00", "aula": "Lab. 4" }
+          ]
+        },
+        {
+          "numero": 2,
+          "docente": "Juan Carlos Obando Roldan",
+          "curso": "Sistemas de Información",
+          "sesiones": [
+            { "dia": "Miércoles", "hora_inicio": "09:00", "hora_fin": "13:00", "aula": "A-303" },
+            { "dia": "Miércoles", "hora_inicio": "14:00", "hora_fin": "16:00", "aula": "Lab. 1" },
+            { "dia": "Miércoles", "hora_inicio": "16:00", "hora_fin": "18:00", "aula": "Lab. 1" },
+            { "dia": "Miércoles", "hora_inicio": "18:00", "hora_fin": "20:00", "aula": "Lab. 1" }
+          ]
+        },
+        {
+          "numero": 3,
+          "docente": "Everson David Agreda Gamboa",
+          "curso": "Transformación Digital",
+          "sesiones": [
+            { "dia": "Jueves", "hora_inicio": "07:00", "hora_fin": "09:00", "aula": "Lab. 3" },
+            { "dia": "Jueves", "hora_inicio": "09:00", "hora_fin": "11:00", "aula": "A-307" },
+            { "dia": "Jueves", "hora_inicio": "11:00", "hora_fin": "13:00", "aula": "Lab. 3" }
+          ]
+        },
+        {
+          "numero": 4,
+          "docente": "Robert Jerry Sánchez Ticona",
+          "curso": "Tecnología Web",
+          "sesiones": [
+            { "dia": "Lunes", "hora_inicio": "15:00", "hora_fin": "18:00", "aula": "Lab. 1" },
+            { "dia": "Martes", "hora_inicio": "15:00", "hora_fin": "18:00", "aula": "Lab. 1" },
+            { "dia": "Miércoles", "hora_inicio": "07:00", "hora_fin": "09:00", "aula": "A-307" },
+            { "dia": "Jueves", "hora_inicio": "15:00", "hora_fin": "18:00", "aula": "Lab. 4" }
+          ]
+        },
+        {
+          "numero": 5,
+          "docente": "Cesar Arellano Salazar",
+          "curso": "Arquitectura de Computadoras",
+          "sesiones": [
+            { "dia": "Miércoles", "hora_inicio": "14:00", "hora_fin": "16:00", "aula": "Lab. 2" },
+            { "dia": "Miércoles", "hora_inicio": "16:00", "hora_fin": "18:00", "aula": "Lab. 2" },
+            { "dia": "Miércoles", "hora_inicio": "18:00", "hora_fin": "20:00", "aula": "Lab. 2" },
+            { "dia": "Viernes", "hora_inicio": "09:00", "hora_fin": "12:00", "aula": "A-307" }
+          ]
+        },
+        {
+          "numero": 6,
+          "docente": "Camilo Suárez Rebaza",
+          "curso": "Teleinformática",
+          "sesiones": [
+            { "dia": "Martes", "hora_inicio": "13:00", "hora_fin": "15:00", "aula": "Lab. 2" },
+            { "dia": "Martes", "hora_inicio": "19:00", "hora_fin": "21:00", "aula": "Lab. 2" },
+            { "dia": "Viernes", "hora_inicio": "17:00", "hora_fin": "20:00", "aula": "A-307" }
+          ]
+        },
+        {
+          "numero": 7,
+          "docente": "Marcos Baca Lopez",
+          "curso": "Investigación de Operaciones",
+          "sesiones": [
+            { "dia": "Jueves", "hora_inicio": "07:00", "hora_fin": "09:00", "aula": "Lab. 2" },
+            { "dia": "Jueves", "hora_inicio": "09:00", "hora_fin": "11:00", "aula": "Lab. 2" },
+            { "dia": "Jueves", "hora_inicio": "11:00", "hora_fin": "14:00", "aula": "A-307" },
+            { "dia": "Viernes", "hora_inicio": "07:00", "hora_fin": "09:00", "aula": "Lab. 2" }
+          ]
+        },
+        {
+          "numero": 8,
+          "docente": "Ana Cuadra Mitzugaray",
+          "curso": "Contabilidad Gerencial",
+          "sesiones": [
+            { "dia": "Jueves", "hora_inicio": "18:00", "hora_fin": "20:00", "aula": "A-307" },
+            { "dia": "Viernes", "hora_inicio": "14:00", "hora_fin": "17:00", "aula": "A-307" }
+          ]
+        }
+      ]
+    },
+    "VII": {
+      "cursos": [
+        {
+          "numero": 1,
+          "docente": "Juan Pedro Santos Fernández",
+          "curso": "Ingeniería de Software I",
+          "sesiones": [
+            { "dia": "Martes", "hora_inicio": "07:00", "hora_fin": "10:00", "aula": "Lab. 1" },
+            { "dia": "Martes", "hora_inicio": "10:00", "hora_fin": "13:00", "aula": "A-303" }
+          ]
+        },
+        {
+          "numero": 2,
+          "docente": "César Arellano Salazar",
+          "curso": "Redes y Comunicaciones I",
+          "sesiones": [
+            { "dia": "Lunes", "hora_inicio": "10:00", "hora_fin": "13:00", "aula": "Lab. 3" },
+            { "dia": "Lunes", "hora_inicio": "13:00", "hora_fin": "16:00", "aula": "Lab. 2" },
+            { "dia": "Lunes", "hora_inicio": "16:00", "hora_fin": "19:00", "aula": "Lab. 2" },
+            { "dia": "Viernes", "hora_inicio": "16:00", "hora_fin": "18:00", "aula": "A-311" }
+          ]
+        },
+        {
+          "numero": 3,
+          "docente": "Robert Jerry Sánchez Ticona",
+          "curso": "Ingeniería de Software I",
+          "sesiones": [
+            { "dia": "Lunes", "hora_inicio": "07:00", "hora_fin": "10:00", "aula": "Lab. 1" },
+            { "dia": "Lunes", "hora_inicio": "10:00", "hora_fin": "13:00", "aula": "Lab. 1" }
+          ]
+        },
+        {
+          "numero": 4,
+          "docente": "Everson Agreda Gamboa",
+          "curso": "Negocios Electrónicos",
+          "sesiones": [
+            { "dia": "Martes", "hora_inicio": "16:00", "hora_fin": "18:00", "aula": "A-311" }
+          ]
+        },
+        {
+          "numero": 5,
+          "docente": "Alberto Mendoza de los Santos",
+          "curso": "Gestión de Servicios de TI",
+          "sesiones": [
+            { "dia": "Viernes", "hora_inicio": "07:00", "hora_fin": "10:00", "aula": "A-303" },
+            { "dia": "Viernes", "hora_inicio": "10:00", "hora_fin": "12:00", "aula": "Lab. 1" },
+            { "dia": "Viernes", "hora_inicio": "12:00", "hora_fin": "14:00", "aula": "Lab. 1" }
+          ]
+        },
+        {
+          "numero": 6,
+          "docente": "Paul Cotrina Castellanos",
+          "curso": "Metodología de la Investigación Científica",
+          "sesiones": [
+            { "dia": "Jueves", "hora_inicio": "14:00", "hora_fin": "18:00", "aula": "A-307" }
+          ]
+        },
+        {
+          "numero": 7,
+          "docente": "Ricardo Mendoza Rivera",
+          "curso": "Administración de Base de Datos",
+          "sesiones": [
+            { "dia": "Jueves", "hora_inicio": "07:00", "hora_fin": "09:00", "aula": "A-307" },
+            { "dia": "Jueves", "hora_inicio": "18:00", "hora_fin": "21:00", "aula": "Lab. 4" },
+            { "dia": "Viernes", "hora_inicio": "18:00", "hora_fin": "21:00", "aula": "Lab. 2" }
+          ]
+        },
+        {
+          "numero": 8,
+          "docente": "Oscar Romel Alcántara Moreno",
+          "curso": "Planeamiento Estratégico de TI",
+          "sesiones": [
+            { "dia": "Martes", "hora_inicio": "13:00", "hora_fin": "16:00", "aula": "A-307" },
+            { "dia": "Miércoles", "hora_inicio": "13:00", "hora_fin": "15:00", "aula": "Lab. 4" },
+            { "dia": "Miércoles", "hora_inicio": "15:00", "hora_fin": "17:00", "aula": "Lab. 4" },
+            { "dia": "Miércoles", "hora_inicio": "17:00", "hora_fin": "19:00", "aula": "Audiovisuales" },
+            { "dia": "Jueves", "hora_inicio": "09:00", "hora_fin": "11:00", "aula": "Lab. 3" }
+          ]
+        },
+        {
+          "numero": 9,
+          "docente": "Paul Cotrina Castellanos",
+          "curso": "Negocios Electrónicos (e)",
+          "tipo": "electivo",
+          "sesiones": [
+            { "dia": "Lunes", "hora_inicio": "14:00", "hora_fin": "16:00", "aula": "Lab. 4" },
+            { "dia": "Lunes", "hora_inicio": "16:00", "hora_fin": "18:00", "aula": "Lab. 4" }
+          ]
+        },
+        {
+          "numero": 10,
+          "docente": "Jhoe Gonzalez Vasquez",
+          "curso": "Cadena de Suministros (e)",
+          "tipo": "electivo",
+          "sesiones": [
+            { "dia": "Miércoles", "hora_inicio": "07:00", "hora_fin": "11:00", "aula": "TC - Ing. Industrial" }
+          ]
+        }
+      ]
+    },
+    "IX": {
+      "cursos": [
+        {
+          "numero": 1,
+          "docente": "Juan Pedro Santos Fernández",
+          "curso": "Tesis",
+          "sesiones": [
+            { "dia": "Jueves", "hora_inicio": "07:00", "hora_fin": "11:00", "aula": "A-303" },
+            { "dia": "Jueves", "hora_inicio": "11:00", "hora_fin": "13:00", "aula": "Lab. 2" }
+          ]
+        },
+        {
+          "numero": 2,
+          "docente": "Ricardo Mendoza Rivera",
+          "curso": "Tesis",
+          "sesiones": [
+            { "dia": "Jueves", "hora_inicio": "14:00", "hora_fin": "18:00", "aula": "A-311" },
+            { "dia": "Viernes", "hora_inicio": "16:00", "hora_fin": "18:00", "aula": "Lab. 4" }
+          ]
+        },
+        {
+          "numero": 3,
+          "docente": "Ricardo Mendoza Rivera",
+          "curso": "Analítica de Negocios",
+          "sesiones": [
+            { "dia": "Viernes", "hora_inicio": "10:00", "hora_fin": "13:00", "aula": "A-303" },
+            { "dia": "Viernes", "hora_inicio": "14:00", "hora_fin": "16:00", "aula": "Lab. 4" }
+          ]
+        },
+        {
+          "numero": 4,
+          "docente": "Alberto Mendoza de los Santos",
+          "curso": "Auditoría Informática",
+          "sesiones": [
+            { "dia": "Lunes", "hora_inicio": "10:00", "hora_fin": "13:00", "aula": "A-303" },
+            { "dia": "Martes", "hora_inicio": "10:00", "hora_fin": "12:00", "aula": "Lab. 3" },
+            { "dia": "Martes", "hora_inicio": "12:00", "hora_fin": "14:00", "aula": "Lab. 3" }
+          ]
+        },
+        {
+          "numero": 5,
+          "docente": "José Gómez Avila",
+          "curso": "Gestión de Proyectos de TI",
+          "sesiones": [
+            { "dia": "Lunes", "hora_inicio": "14:00", "hora_fin": "17:00", "aula": "A-303" },
+            { "dia": "Martes", "hora_inicio": "10:00", "hora_fin": "12:00", "aula": "Audiovisuales" },
+            { "dia": "Martes", "hora_inicio": "13:00", "hora_fin": "15:00", "aula": "Lab. 1" },
+            { "dia": "Martes", "hora_inicio": "19:00", "hora_fin": "21:00", "aula": "Lab. 1" }
+          ]
+        },
+        {
+          "numero": 6,
+          "docente": "Oscar Romel Alcántara Moreno",
+          "curso": "Emprendimiento Tecnológico",
+          "sesiones": [
+            { "dia": "Viernes", "hora_inicio": "14:00", "hora_fin": "16:00", "aula": "Lab. 2" },
+            { "dia": "Viernes", "hora_inicio": "16:00", "hora_fin": "18:00", "aula": "Lab. 2" },
+            { "dia": "Viernes", "hora_inicio": "18:00", "hora_fin": "20:00", "aula": "A-303" }
+          ]
+        },
+        {
+          "numero": 7,
+          "docente": "Marcelino Torres Villanueva",
+          "curso": "Ingeniería Web",
+          "sesiones": [
+            { "dia": "Lunes", "hora_inicio": "18:00", "hora_fin": "20:00", "aula": "A-303" },
+            { "dia": "Martes", "hora_inicio": "14:00", "hora_fin": "17:00", "aula": "Lab. 4" },
+            { "dia": "Martes", "hora_inicio": "17:00", "hora_fin": "20:00", "aula": "Lab. 4" },
+            { "dia": "Jueves", "hora_inicio": "10:00", "hora_fin": "13:00", "aula": "Lab. 4" }
+          ]
+        },
+        {
+          "numero": 8,
+          "docente": "José Gómez Avila",
+          "curso": "Computación en la Nube",
+          "sesiones": [
+            { "dia": "Lunes", "hora_inicio": "07:00", "hora_fin": "10:00", "aula": "Lab. 3" },
+            { "dia": "Miércoles", "hora_inicio": "07:00", "hora_fin": "10:00", "aula": "Lab. 3" },
+            { "dia": "Miércoles", "hora_inicio": "17:00", "hora_fin": "20:00", "aula": "Lab. 3" },
+            { "dia": "Jueves", "hora_inicio": "18:00", "hora_fin": "20:00", "aula": "A-303" }
+          ]
+        },
+        {
+          "numero": 9,
+          "docente": "Camilo Suarez Rebaza",
+          "curso": "Hackeo Ético",
+          "sesiones": [
+            { "dia": "Martes", "hora_inicio": "08:00", "hora_fin": "10:00", "aula": "A-303" },
+            { "dia": "Martes", "hora_inicio": "15:00", "hora_fin": "17:00", "aula": "Lab. 2" },
+            { "dia": "Martes", "hora_inicio": "17:00", "hora_fin": "19:00", "aula": "Lab. 2" }
+          ]
+        }
+      ]
+    }
+  }
+}

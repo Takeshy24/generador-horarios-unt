@@ -1,0 +1,194 @@
+{
+  "semestre": "2026-I",
+  "docentes": [
+    {
+      "nombre": "Marcelino Torres Villanueva",
+      "cursos": [
+        { "ciclo": "I", "curso": "Introducción a la Programación", "numero": 1 },
+        { "ciclo": "IX", "curso": "Ingeniería Web", "numero": 7 }
+      ]
+    },
+    {
+      "nombre": "Alberto Mendoza de los Santos",
+      "cursos": [
+        { "ciclo": "I", "curso": "Introducción a la Ing. de Sistemas", "numero": 2 },
+        { "ciclo": "VII", "curso": "Gestión de Servicios de TI", "numero": 5 },
+        { "ciclo": "IX", "curso": "Auditoría Informática", "numero": 4 }
+      ]
+    },
+    {
+      "nombre": "Paul Cotrina Castellanos",
+      "cursos": [
+        { "ciclo": "I", "curso": "Introducción a la Programación", "numero": 3 },
+        { "ciclo": "VII", "curso": "Metodología de la Investigación Científica", "numero": 6 },
+        { "ciclo": "VII", "curso": "Negocios Electrónicos (e)", "numero": 9 }
+      ]
+    },
+    {
+      "nombre": "Bertha Urtecho Zavaleta",
+      "cursos": [
+        { "ciclo": "I", "curso": "Desarrollo Personal", "numero": 4 }
+      ]
+    },
+    {
+      "nombre": "Jose Luis Ponte Bejarano",
+      "cursos": [
+        { "ciclo": "I", "curso": "Des. Pensamiento Lógico Matemático", "numero": 5 }
+      ]
+    },
+    {
+      "nombre": "Jorge Luis Rios Gonzales",
+      "cursos": [
+        { "ciclo": "I", "curso": "Lectura Crítica y Redacción", "numero": 6 }
+      ]
+    },
+    {
+      "nombre": "Segundo Guibar Obeso",
+      "cursos": [
+        { "ciclo": "I", "curso": "Intro. al Análisis Matemático", "numero": 7 }
+      ]
+    },
+    {
+      "nombre": "Miguel Ipanaque Zapata",
+      "cursos": [
+        { "ciclo": "I", "curso": "Estadística General", "numero": 8 }
+      ]
+    },
+    {
+      "nombre": "Martha Cardoso",
+      "cursos": [
+        { "ciclo": "I", "curso": "Estadística General", "numero": 9 }
+      ]
+    },
+    {
+      "nombre": "Zoraida Vidal Melgarejo",
+      "cursos": [
+        { "ciclo": "III", "curso": "Prog. Orientada a Objetos II", "numero": 1 }
+      ]
+    },
+    {
+      "nombre": "Everson Agreda Gamboa",
+      "cursos": [
+        { "ciclo": "III", "curso": "Sistémica", "numero": 2 },
+        { "ciclo": "V", "curso": "Transformación Digital", "numero": 3 },
+        { "ciclo": "VII", "curso": "Negocios Electrónicos", "numero": 4 }
+      ]
+    },
+    {
+      "nombre": "Juan Carlos Obando Roldán",
+      "cursos": [
+        { "ciclo": "III", "curso": "Ingeniería Gráfica", "numero": 3 },
+        { "ciclo": "V", "curso": "Sistemas de Información", "numero": 2 }
+      ]
+    },
+    {
+      "nombre": "Marcos Ferrer Reyna",
+      "cursos": [
+        { "ciclo": "III", "curso": "Matemática Aplicada", "numero": 4 }
+      ]
+    },
+    {
+      "nombre": "Teresita Rojas Garcia",
+      "cursos": [
+        { "ciclo": "III", "curso": "Estadística Aplicada", "numero": 5 }
+      ]
+    },
+    {
+      "nombre": "Juan Carrascal Cabanillas",
+      "cursos": [
+        { "ciclo": "III", "curso": "Administración General", "numero": 6 }
+      ]
+    },
+    {
+      "nombre": "Vilma Mendez Gil",
+      "cursos": [
+        { "ciclo": "III", "curso": "Física Electrónica", "numero": 7 }
+      ]
+    },
+    {
+      "nombre": "Sheyla Laura Escobedo Rodriguez",
+      "cursos": [
+        { "ciclo": "III", "curso": "Psicología Organizacional (e)", "numero": 8 }
+      ]
+    },
+    {
+      "nombre": "Luis Boy Chavil",
+      "cursos": [
+        { "ciclo": "V", "curso": "Ingeniería de Datos I", "numero": 1 }
+      ]
+    },
+    {
+      "nombre": "Robert Jerry Sánchez Ticona",
+      "cursos": [
+        { "ciclo": "V", "curso": "Tecnología Web", "numero": 4 },
+        { "ciclo": "VII", "curso": "Ingeniería de Software I", "numero": 3 }
+      ]
+    },
+    {
+      "nombre": "Cesar Arellano Salazar",
+      "cursos": [
+        { "ciclo": "V", "curso": "Arquitectura de Computadoras", "numero": 5 },
+        { "ciclo": "VII", "curso": "Redes y Comunicaciones I", "numero": 2 }
+      ]
+    },
+    {
+      "nombre": "Camilo Suárez Rebaza",
+      "cursos": [
+        { "ciclo": "V", "curso": "Teleinformática", "numero": 6 },
+        { "ciclo": "IX", "curso": "Hackeo Ético", "numero": 9 }
+      ]
+    },
+    {
+      "nombre": "Marcos Baca Lopez",
+      "cursos": [
+        { "ciclo": "V", "curso": "Investigación de Operaciones", "numero": 7 }
+      ]
+    },
+    {
+      "nombre": "Ana Cuadra Mitzugaray",
+      "cursos": [
+        { "ciclo": "V", "curso": "Contabilidad Gerencial", "numero": 8 }
+      ]
+    },
+    {
+      "nombre": "Juan Pedro Santos Fernández",
+      "condicion": "Nombrado",
+      "categoria": "Asociado",
+      "modalidad": "Tiempo Completo 40 H",
+      "ibm": "4247",
+      "dni": "17896289",
+      "cursos": [
+        { "ciclo": "VII", "curso": "Ingeniería de Software I", "numero": 1 },
+        { "ciclo": "IX", "curso": "Tesis", "numero": 1 }
+      ]
+    },
+    {
+      "nombre": "Ricardo Mendoza Rivera",
+      "cursos": [
+        { "ciclo": "VII", "curso": "Administración de Base de Datos", "numero": 7 },
+        { "ciclo": "IX", "curso": "Tesis", "numero": 2 },
+        { "ciclo": "IX", "curso": "Analítica de Negocios", "numero": 3 }
+      ]
+    },
+    {
+      "nombre": "Oscar Romel Alcántara Moreno",
+      "cursos": [
+        { "ciclo": "VII", "curso": "Planeamiento Estratégico de TI", "numero": 8 },
+        { "ciclo": "IX", "curso": "Emprendimiento Tecnológico", "numero": 6 }
+      ]
+    },
+    {
+      "nombre": "Jhoe Gonzalez Vasquez",
+      "cursos": [
+        { "ciclo": "VII", "curso": "Cadena de Suministros (e)", "numero": 10 }
+      ]
+    },
+    {
+      "nombre": "José Gómez Avila",
+      "cursos": [
+        { "ciclo": "IX", "curso": "Gestión de Proyectos de TI", "numero": 5 },
+        { "ciclo": "IX", "curso": "Computación en la Nube", "numero": 8 }
+      ]
+    }
+  ]
+}

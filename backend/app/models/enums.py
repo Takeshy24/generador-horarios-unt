@@ -6,6 +6,7 @@ class RoleEnum(str, enum.Enum):
     director_escuela = "director_escuela"
     director_depto = "director_depto"
     docente = "docente"
+    secretaria = "secretaria"
 
 
 class TipoDocenteEnum(str, enum.Enum):
@@ -85,3 +86,10 @@ class EstadoDeclaracionEnum(str, enum.Enum):
     pendiente_escuela = "pendiente_escuela"
     aprobada = "aprobada"
     rechazada = "rechazada"
+
+
+class EstadoTurnoEnum(str, enum.Enum):
+    pendiente = "pendiente"
+    en_curso = "en_curso"
+    finalizado = "finalizado"
+    expirado = "expirado"

@@ -24,6 +24,7 @@ from app.models import (
     Curso, Aula, Semestre, Seccion, GrupoLab,
     ComponenteAProgramar, HorarioBloque,
     semestre_aulas_disponibles,
+    TurnoDocente, DeclaracionJurada,
 )
 from app.models.enums import (
     RoleEnum, TipoDocenteEnum, RegimenEnum, CategoriaEnum,
@@ -87,6 +88,8 @@ async def limpiar_bd(session: AsyncSession) -> None:
     await session.execute(delete(DocenteDisponibilidad))
     await session.execute(delete(DocenteCargo))
     await session.execute(delete(User))
+    await session.execute(delete(TurnoDocente))
+    await session.execute(delete(DeclaracionJurada))
     await session.execute(delete(Docente))
     await session.execute(delete(Curso))
     await session.execute(delete(Aula))
@@ -1027,6 +1030,12 @@ async def seed() -> None:
                 role=RoleEnum.docente,
                 docente=d_mendoza_rv,
             ),
+            User(
+                email="secretaria@unt.edu.pe",
+                password_hash=hash_password("sec123"),
+                role=RoleEnum.secretaria,
+                docente=None,
+            ),
         ]
         session.add_all(usuarios)
         await session.flush()
@@ -1041,7 +1050,7 @@ async def seed() -> None:
         print(f"  Cursos (Plan 2018):    {n_cursos}")
         print(f"  Aulas:                 {n_aulas}")
         print(f"  Semestre:              2026-I (13/04/2026 – 08/08/2026)")
-        print(f"  Usuarios:              4")
+        print(f"  Usuarios:              5 (incl. secretaria)")
         print()
         print("  Asignaciones reales del horario 2026-I:")
         print("    Ciclo I  — 7 cursos con docente")

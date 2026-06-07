@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from app.models.institucional import Departamento, User
     from app.models.academico import ComponenteAProgramar, ReservaRecuperacion
     from app.models.carga_horaria import DeclaracionCargaHoraria
+    from app.models.turnos import TurnoDocente, DeclaracionJurada
 
 
 class Docente(Base):
@@ -38,6 +39,8 @@ class Docente(Base):
     componentes: Mapped[List["ComponenteAProgramar"]] = relationship(back_populates="docente")
     reservas_recuperacion: Mapped[List["ReservaRecuperacion"]] = relationship(back_populates="docente")
     declaraciones_carga: Mapped[List["DeclaracionCargaHoraria"]] = relationship(back_populates="docente")
+    turnos: Mapped[List["TurnoDocente"]] = relationship(back_populates="docente")
+    declaraciones_juradas: Mapped[List["DeclaracionJurada"]] = relationship(back_populates="docente")
 
 
 class DocenteCargo(Base):

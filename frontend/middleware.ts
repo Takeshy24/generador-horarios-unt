@@ -9,9 +9,10 @@ const ROLE_HOME: Record<string, string> = {
   director_escuela: "/director-escuela",
   director_depto: "/director-depto",
   docente: "/docente",
+  secretaria: "/secretaria",
 };
 
-const PROTECTED_PREFIXES = ["/admin", "/director-escuela", "/director-depto", "/docente"];
+const PROTECTED_PREFIXES = ["/admin", "/director-escuela", "/director-depto", "/docente", "/secretaria"];
 
 export default auth((req) => {
   const { pathname } = req.nextUrl;
@@ -45,5 +46,6 @@ export const config = {
     "/director-escuela/:path*",
     "/director-depto/:path*",
     "/docente/:path*",
+    "/secretaria/:path*",
   ],
 };

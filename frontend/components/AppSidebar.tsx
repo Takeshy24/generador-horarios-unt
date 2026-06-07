@@ -44,6 +44,9 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: "Mi Horario", href: "/docente/horario", icon: <Calendar className="h-4 w-4" /> },
     { label: "Recuperación", href: "/docente/recuperacion", icon: <BookMarked className="h-4 w-4" /> },
   ],
+  secretaria: [
+    { label: "Centro de Comando", href: "/secretaria", icon: <Calendar className="h-4 w-4" /> },
+  ],
 };
 
 const ROLE_LABELS: Record<string, string> = {
@@ -51,6 +54,7 @@ const ROLE_LABELS: Record<string, string> = {
   director_escuela: "DIRECTOR DE ESCUELA",
   director_depto: "DIRECTOR DE DEPARTAMENTO",
   docente: "DOCENTE",
+  secretaria: "SECRETARÍA",
 };
 
 interface AppSidebarProps {

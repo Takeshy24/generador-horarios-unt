@@ -589,257 +589,235 @@ def _draw_declaracion_carga(
     componentes: list,
     actividades: list,
 ) -> None:
-    """Dibuja el formato oficial de Declaración de Carga Horaria en A4 portrait."""
+    """Dibuja el Formato N° 1 de la UNT: Declaración de Carga Horaria."""
     from datetime import date as _date
+    from reportlab.lib.styles import ParagraphStyle
+    from reportlab.platypus import Paragraph
+    from reportlab.lib.enums import TA_JUSTIFY, TA_LEFT
 
     c.setPageSize(A4)
-    ML, MR = 28.0, 23.0
+    ML, MR = 35.0, 35.0
     AW = _PW - ML - MR
 
-    y = _PH - 22
+    y = _PH - 40
 
     c.setFillColorRGB(0, 0, 0)
-    c.setFont("Helvetica-Bold", 11)
-    c.drawCentredString(_PW / 2, y, "UNIVERSIDAD NACIONAL DE TRUJILLO")
-    y -= 13
-    c.setFont("Helvetica-Bold", 9)
-    c.drawCentredString(_PW / 2, y, "FACULTAD DE INGENIERÍA")
-    y -= 12
-    c.setFont("Helvetica", 8)
-    c.drawCentredString(_PW / 2, y, "ESCUELA DE INGENIERÍA DE SISTEMAS")
-    y -= 10
-    c.setStrokeColorRGB(0.20, 0.20, 0.20)
-    c.setLineWidth(0.8)
-    c.line(ML, y, _PW - MR, y)
+    c.setFont("Helvetica-Bold", 12)
+    c.drawCentredString(_PW / 2, y, "FORMATO N° 1")
     y -= 14
-
-    c.setFont("Helvetica-Bold", 11)
-    c.drawCentredString(_PW / 2, y, "DECLARACIÓN DE CARGA HORARIA")
-    y -= 11
-    c.setFont("Helvetica", 8)
-    c.drawCentredString(_PW / 2, y, f"Semestre Académico 2026-I  ·  {_date.today().strftime('%d/%m/%Y')}")
-    y -= 16
+    c.drawCentredString(_PW / 2, y, "DECLARACION DE CARGA HORARIA ASIGNADA")
+    y -= 25
 
     # ── Datos del docente ─────────────────────────────────────────────────
-    c.setFont("Helvetica-Bold", 8.5)
-    c.drawString(ML, y, "DATOS DEL DOCENTE")
-    y -= 5
-    c.setLineWidth(0.5)
-    c.line(ML, y, _PW - MR, y)
-    y -= 11
-
-    c.setFont("Helvetica", 8.5)
-    c.drawString(ML, y, f"DOCENTE: {docente.nombre_completo}")
-    y -= 11
-    c.drawString(ML, y, f"DNI: {docente.dni}")
-    c.drawString(ML + 200, y, f"RÉGIMEN: {docente.regimen.value}")
-    c.drawString(ML + 360, y, f"TIPO: {docente.tipo.value}")
-    y -= 11
-    c.drawString(
-        ML, y,
-        f"HORAS SEGÚN RÉGIMEN: {declaracion.horas_segun_regimen}h  ·  "
-        f"DECLARADAS: {declaracion.horas_totales}h  "
-        f"(Lectiva: {declaracion.horas_lectivas}h  +  No lectiva: {declaracion.horas_no_lectivas}h)",
-    )
-    y -= 14
-
-    # ── Tabla carga lectiva ───────────────────────────────────────────────
-    c.setFont("Helvetica-Bold", 8.5)
-    c.drawString(ML, y, "I. CARGA LECTIVA (Asignada por el Departamento)")
-    y -= 5
-    c.line(ML, y, _PW - MR, y)
-    y -= 5
-
-    cols_lect = [22, 110, 110, 25, 25, 25, 25, 0]
-    cols_lect[7] = AW - sum(cols_lect[:7])
-    col_labels_lect = ["N°", "ASIGNATURA", "DOCENTE / CURSO", "T", "P", "L", "G", "OBS."]
-    HDR_H, ROW_H = 18, 13
-
-    x = ML
-    NAVY = (0.13, 0.22, 0.46)
-    for ci, (label, cw) in enumerate(zip(col_labels_lect, cols_lect)):
-        c.setFillColorRGB(*NAVY)
-        c.rect(x, y - HDR_H, cw, HDR_H, fill=1, stroke=0)
-        c.setFillColorRGB(1, 1, 1)
-        c.setFont("Helvetica-Bold", 7)
-        c.drawCentredString(x + cw / 2, y - HDR_H / 2 - 2.5, label)
-        x += cw
-    c.setStrokeColorRGB(0.20, 0.26, 0.48)
-    c.setLineWidth(0.6)
-    c.rect(ML, y - HDR_H, AW, HDR_H, fill=0, stroke=1)
-    x = ML
-    for cw in cols_lect[:-1]:
-        x += cw
-        c.setStrokeColorRGB(0.55, 0.58, 0.68)
-        c.setLineWidth(0.3)
-        c.line(x, y, x, y - HDR_H)
-
-    row_y = y - HDR_H
-    for i, comp in enumerate(componentes):
-        c.setFillColorRGB(0.98, 0.98, 1.0 if i % 2 == 0 else 0.94)
-        c.rect(ML, row_y - ROW_H, AW, ROW_H, fill=1, stroke=0)
-        c.setFillColorRGB(0.07, 0.07, 0.10)
-        c.setFont("Helvetica", 7)
-        ty = row_y - ROW_H / 2 - 2.5
-
-        x = ML
-        c.drawCentredString(x + cols_lect[0] / 2, ty, str(i + 1))
-        x += cols_lect[0]
-        c.drawString(x + 2, ty, _trunc(comp["curso_nombre"], cols_lect[1] - 4, 7))
-        x += cols_lect[1]
-        docente_str = f"Sec. {comp['seccion_letra']}  ·  Ciclo {comp['ciclo']}"
-        c.drawString(x + 2, ty, _trunc(docente_str, cols_lect[2] - 4, 7))
-        x += cols_lect[2]
-
-        tipo_horas = {"T": 0, "P": 0, "L": 0, "G": 0}
-        tipo_horas[comp["tipo"]] = comp["horas_semanales"]
-        if comp["tipo"] == "L" and comp.get("grupo_numero"):
-            tipo_horas["G"] = comp["grupo_numero"]
-
-        for key, cw in zip(["T", "P", "L", "G"], cols_lect[3:7]):
-            val = tipo_horas[key]
-            txt = str(val) if val else "—"
-            c.drawCentredString(x + cw / 2, ty, txt)
-            x += cw
-
-        obs = f"Grupo {comp['grupo_numero']}" if comp.get("grupo_numero") else ""
-        c.drawString(x + 2, ty, _trunc(obs, cols_lect[7] - 4, 7))
-
-        c.setStrokeColorRGB(0.55, 0.55, 0.65)
-        c.setLineWidth(0.3)
-        c.rect(ML, row_y - ROW_H, AW, ROW_H, fill=0, stroke=1)
-        x = ML
-        for cw in cols_lect[:-1]:
-            x += cw
-            c.line(x, row_y, x, row_y - ROW_H)
-        row_y -= ROW_H
-
-    if not componentes:
-        c.setFont("Helvetica-Oblique", 7.5)
-        c.setFillColorRGB(0.45, 0.45, 0.45)
-        c.drawCentredString(_PW / 2, row_y - ROW_H / 2 - 2, "(Sin carga lectiva asignada)")
-        row_y -= ROW_H
-
-    y = row_y - 16
-
-    # ── Tabla carga no lectiva ────────────────────────────────────────────
+    c.setFont("Helvetica", 10)
+    c.drawString(ML, y, "I. DATOS SOBRE LA SITUACION DEL PROFESOR:")
+    y -= 15
+    
+    # Cuadro datos
+    c.setFont("Helvetica", 9)
+    c.drawString(ML + 10, y, "FACULTAD:")
+    c.setFillColorRGB(0.92, 0.92, 0.92)
+    c.rect(ML + 90, y - 3, AW - 90, 12, fill=1, stroke=0)
     c.setFillColorRGB(0, 0, 0)
-    c.setFont("Helvetica-Bold", 8.5)
-    c.drawString(ML, y, "II. CARGA NO LECTIVA (Declarada por el docente)")
-    y -= 5
-    c.line(ML, y, _PW - MR, y)
-    y -= 5
-
-    cols_nl = [22, 80, AW - 22 - 80 - 60, 60]
-    col_labels_nl = ["N°", "TIPO DE ACTIVIDAD", "DESCRIPCIÓN", "HORAS/SEM"]
-    x = ML
-    for ci, (label, cw) in enumerate(zip(col_labels_nl, cols_nl)):
-        c.setFillColorRGB(*NAVY)
-        c.rect(x, y - HDR_H, cw, HDR_H, fill=1, stroke=0)
-        c.setFillColorRGB(1, 1, 1)
-        c.setFont("Helvetica-Bold", 7)
-        c.drawCentredString(x + cw / 2, y - HDR_H / 2 - 2.5, label)
-        x += cw
-    c.setStrokeColorRGB(0.20, 0.26, 0.48)
-    c.setLineWidth(0.6)
-    c.rect(ML, y - HDR_H, AW, HDR_H, fill=0, stroke=1)
-    x = ML
-    for cw in cols_nl[:-1]:
-        x += cw
-        c.setStrokeColorRGB(0.55, 0.58, 0.68)
-        c.setLineWidth(0.3)
-        c.line(x, y, x, y - HDR_H)
-
-    TIPO_LABELS = {
-        "investigacion": "Investigación",
-        "administrativa": "Administrativa",
-        "proyeccion_social": "Proyección Social",
-        "tutoria": "Tutoría",
-        "capacitacion": "Capacitación",
-        "otras": "Otras",
-    }
-
-    row_y = y - HDR_H
-    for i, act in enumerate(actividades):
-        c.setFillColorRGB(0.98, 0.98, 1.0 if i % 2 == 0 else 0.94)
-        c.rect(ML, row_y - ROW_H, AW, ROW_H, fill=1, stroke=0)
-        c.setFillColorRGB(0.07, 0.07, 0.10)
-        c.setFont("Helvetica", 7)
-        ty = row_y - ROW_H / 2 - 2.5
-
-        x = ML
-        c.drawCentredString(x + cols_nl[0] / 2, ty, str(i + 1))
-        x += cols_nl[0]
-        c.drawString(x + 2, ty, TIPO_LABELS.get(act["tipo"], act["tipo"]))
-        x += cols_nl[1]
-        c.drawString(x + 2, ty, _trunc(act["descripcion"], cols_nl[2] - 4, 7))
-        x += cols_nl[2]
-        c.drawCentredString(x + cols_nl[3] / 2, ty, f"{act['horas_semanales']}h")
-
-        c.setStrokeColorRGB(0.55, 0.55, 0.65)
-        c.setLineWidth(0.3)
-        c.rect(ML, row_y - ROW_H, AW, ROW_H, fill=0, stroke=1)
-        x = ML
-        for cw in cols_nl[:-1]:
-            x += cw
-            c.line(x, row_y, x, row_y - ROW_H)
-        row_y -= ROW_H
-
-    if not actividades:
-        c.setFont("Helvetica-Oblique", 7.5)
-        c.setFillColorRGB(0.45, 0.45, 0.45)
-        c.drawCentredString(_PW / 2, row_y - ROW_H / 2 - 2, "(Sin actividades no lectivas declaradas)")
-        row_y -= ROW_H
-
-    y = row_y - 16
-
-    # ── Resumen y firmas ──────────────────────────────────────────────────
-    cuadra = declaracion.horas_totales == declaracion.horas_segun_regimen
-    estado_color = (
-        (0.13, 0.55, 0.27) if cuadra
-        else (0.85, 0.30, 0.20)
-    )
-    estado_txt = "✓ DECLARACIÓN CUADRADA" if cuadra else "✗ DECLARACIÓN NO CUADRADA"
-
-    c.setFont("Helvetica-Bold", 9)
-    c.setFillColorRGB(*estado_color)
-    c.drawString(ML, y, estado_txt)
+    c.drawCentredString(ML + 90 + (AW - 90) / 2, y, "Ingeniería")
+    y -= 15
+    
+    c.drawString(ML + 10, y, "DPTO. ACADEMICO:")
+    c.setFillColorRGB(0.92, 0.92, 0.92)
+    c.rect(ML + 110, y - 3, AW - 110, 12, fill=1, stroke=0)
     c.setFillColorRGB(0, 0, 0)
-    c.setFont("Helvetica", 8.5)
-    c.drawRightString(_PW - MR, y, f"Total: {declaracion.horas_totales}h / {declaracion.horas_segun_regimen}h")
-    y -= 14
+    c.drawCentredString(ML + 110 + (AW - 110) / 2, y, "Dpto. de Ingeniería de Sistemas")
+    y -= 20
 
-    if declaracion.observaciones_docente:
-        c.setFont("Helvetica-Oblique", 7.5)
-        c.setFillColorRGB(0.35, 0.35, 0.35)
-        c.drawString(ML, y, f"Observaciones del docente: {declaracion.observaciones_docente[:200]}")
-        c.setFillColorRGB(0, 0, 0)
-        y -= 11
-
-    if declaracion.observaciones_escuela:
-        c.setFont("Helvetica-Oblique", 7.5)
-        c.setFillColorRGB(0.35, 0.35, 0.35)
-        c.drawString(ML, y, f"Observaciones de Dirección de Escuela: {declaracion.observaciones_escuela[:200]}")
-        c.setFillColorRGB(0, 0, 0)
-        y -= 11
-
-    # Firmas
-    y_firmas = max(y - 60, 90)
+    # Tabla cabecera
+    c.setLineWidth(0.8)
+    col_w = [AW * 0.45, AW * 0.15, AW * 0.15, AW * 0.25]
+    c.rect(ML, y - 24, AW, 24, stroke=1, fill=0)
+    c.line(ML, y - 12, ML + AW, y - 12)
+    x = ML
+    for cw in col_w[:-1]:
+        x += cw
+        c.line(x, y, x, y - 24)
+        
+    c.setFont("Helvetica-Bold", 8)
+    c.drawString(ML + 5, y - 10, "NOMBRE COMPLETO")
+    c.drawCentredString(ML + col_w[0] + col_w[1]/2, y - 10, "CONDICION")
+    c.drawCentredString(ML + col_w[0] + col_w[1] + col_w[2]/2, y - 10, "CATEGORIA")
+    c.drawCentredString(ML + col_w[0] + col_w[1] + col_w[2] + col_w[3]/2, y - 10, "MODALIDAD")
+    
     c.setFont("Helvetica", 8)
-    col_x = [ML + 60, _PW / 2 - 60, _PW - MR - 120]
-    labels = ["Director de Departamento", "Director de Escuela", "Docente"]
-    for x_f, lbl in zip(col_x, labels):
-        c.setLineWidth(0.5)
-        c.line(x_f, y_firmas, x_f + 160, y_firmas)
-        c.setFont("Helvetica", 7.5)
-        c.drawCentredString(x_f + 80, y_firmas - 10, lbl)
+    c.drawString(ML + 5, y - 22, docente.nombre_completo.upper())
+    c.drawCentredString(ML + col_w[0] + col_w[1]/2, y - 22, docente.tipo.value.capitalize())
+    c.drawCentredString(ML + col_w[0] + col_w[1] + col_w[2]/2, y - 22, docente.categoria.value.capitalize() if docente.categoria else "—")
+    c.drawCentredString(ML + col_w[0] + col_w[1] + col_w[2] + col_w[3]/2, y - 22, f"{docente.regimen.value} {declaracion.horas_segun_regimen} H")
+    y -= 24
+    
+    # Fila Año académico
+    c.rect(ML, y - 16, AW, 16, stroke=1, fill=0)
+    c.drawString(ML + 5, y - 11, f"AÑO ACADEMICO:   2026")
+    c.drawString(ML + 120, y - 11, f"CICLO(SEM):   I")
+    c.drawString(ML + 300, y - 11, f"INICIO: 06/07/2026  -  FINAL: 23/10/2026")
+    y -= 25
 
-    c.setFont("Helvetica", 6)
-    c.setFillColorRGB(0.50, 0.50, 0.50)
-    c.drawCentredString(
-        _PW / 2, 12,
-        "Sistema de Generación de Horarios  ·  Escuela de Ingeniería de Sistemas  ·  Universidad Nacional de Trujillo",
-    )
+    # ── 1. TRABAJO LECTIVO ────────────────────────────────────────────────
+    c.rect(ML, y - 14, AW, 14, stroke=1, fill=0)
+    c.drawString(ML + 5, y - 10, "1. TRABAJO LECTIVO.- Datos completos y con claridad")
+    y -= 14
+
+    cols_lect = [35, 150, 25, 65, 20, 20, 25, 30, 30, 30, 0]
+    cols_lect[10] = AW - sum(cols_lect[:10])
+    col_labels_lect = ["CODIGO", "NOMBRE DEL CURSO", "CUR.", "ESCUELA PROF.", "CIC.", "SEC.", "N° AL.", "H.T.", "H.P.", "H.L.", "Total"]
+    HDR_H = 14
+    
+    x = ML
+    for ci, (label, cw) in enumerate(zip(col_labels_lect, cols_lect)):
+        c.setFont("Helvetica", 7.5)
+        c.drawCentredString(x + cw / 2, y - HDR_H / 2 - 2, label)
+        c.rect(x, y - HDR_H, cw, HDR_H, stroke=1, fill=0)
+        x += cw
+    y -= HDR_H
+
+    ROW_H = 14
+    for comp in componentes:
+        x = ML
+        c.setFont("Helvetica", 7)
+        c.drawCentredString(x + cols_lect[0]/2, y - ROW_H/2 - 2, str(comp["id"]))
+        x += cols_lect[0]
+        c.drawString(x + 2, y - ROW_H/2 - 2, _trunc(comp["curso_nombre"].upper(), cols_lect[1] - 4, 7))
+        x += cols_lect[1]
+        c.drawCentredString(x + cols_lect[2]/2, y - ROW_H/2 - 2, "OB")
+        x += cols_lect[2]
+        c.drawCentredString(x + cols_lect[3]/2, y - ROW_H/2 - 2, "Ing. Sistemas")
+        x += cols_lect[3]
+        c.drawCentredString(x + cols_lect[4]/2, y - ROW_H/2 - 2, str(comp["ciclo"]))
+        x += cols_lect[4]
+        c.drawCentredString(x + cols_lect[5]/2, y - ROW_H/2 - 2, comp["seccion_letra"])
+        x += cols_lect[5]
+        c.drawCentredString(x + cols_lect[6]/2, y - ROW_H/2 - 2, "40")
+        x += cols_lect[6]
+        
+        tipo_h = {"T": "0 x 0", "P": "0 x 0", "L": "0 x 0"}
+        grupos = comp.get("grupo_numero") or 1
+        h_base = comp["horas_semanales"] / grupos if grupos else comp["horas_semanales"]
+        tipo_h[comp["tipo"]] = f"{int(h_base)} x {int(grupos)}"
+        
+        c.drawCentredString(x + cols_lect[7]/2, y - ROW_H/2 - 2, tipo_h["T"])
+        x += cols_lect[7]
+        c.drawCentredString(x + cols_lect[8]/2, y - ROW_H/2 - 2, tipo_h["P"])
+        x += cols_lect[8]
+        c.drawCentredString(x + cols_lect[9]/2, y - ROW_H/2 - 2, tipo_h["L"])
+        x += cols_lect[9]
+        c.drawCentredString(x + cols_lect[10]/2, y - ROW_H/2 - 2, str(comp["horas_semanales"]))
+        
+        # Draw borders
+        tx = ML
+        for cw in cols_lect:
+            c.rect(tx, y - ROW_H, cw, ROW_H, stroke=1, fill=0)
+            tx += cw
+        y -= ROW_H
+
+    # ── RUBROS FIJOS (2 al 10) ────────────────────────────────────────────
+    # Mapearemos las actividades que trajo el usuario a las secciones
+    act_dict = {a["tipo"]: a for a in actividades}
+    otras_acts = [a for a in actividades if a["tipo"] == "otras"]
+
+    style_rubro = ParagraphStyle(name='Rubro', fontName='Helvetica', fontSize=8, leading=10, alignment=TA_LEFT)
+    
+    def draw_rubro(number, title, content_lines, value):
+        nonlocal y
+        # Calculate height needed
+        text = f"<b>{number}. {title}:</b> {content_lines}"
+        p = Paragraph(text, style_rubro)
+        w, h = p.wrap(AW - 40, 100)
+        row_h = max(h + 6, 18)
+        
+        c.rect(ML, y - row_h, AW - 40, row_h, stroke=1, fill=0)
+        c.rect(ML + AW - 40, y - row_h, 40, row_h, stroke=1, fill=0)
+        p.drawOn(c, ML + 3, y - row_h + 3 + (row_h - h)/2)
+        
+        c.setFont("Helvetica", 9)
+        val_str = str(value) if value else "0"
+        c.drawCentredString(ML + AW - 20, y - row_h/2 - 3, val_str)
+        y -= row_h
+
+    # 2. Preparacion (auto calculado a menos que este en "otras")
+    prep_val = sum(a["horas_semanales"] for a in otras_acts if "preparacion" in a["descripcion"].lower())
+    if prep_val == 0:
+        prep_val = int(declaracion.horas_lectivas * 0.5) # Regla heuristica Max 50%
+    draw_rubro("2", "PREPARACION Y EVALUACION", "(Max 50% de Trabajo Lectivo)", prep_val)
+
+    # 3. Consejeria (Tutoria)
+    tutoria = act_dict.get("tutoria")
+    tut_desc = tutoria["descripcion"] if tutoria else "Señalar número de alumnos y el ciclo académico con los que se desarrolla."
+    tut_h = tutoria["horas_semanales"] if tutoria else 0
+    draw_rubro("3", "CONSEJERIA", tut_desc, tut_h)
+
+    # 4. Investigacion
+    inv = act_dict.get("investigacion")
+    inv_desc = inv["descripcion"] if inv else "Consignar el N° de inscripción, código, nombre y duración del proyecto."
+    inv_h = inv["horas_semanales"] if inv else 0
+    draw_rubro("4", "INVESTIGACION", inv_desc, inv_h)
+
+    # 5. Capacitacion
+    cap = act_dict.get("capacitacion")
+    cap_desc = cap["descripcion"] if cap else "Señale lo referente a este rubro en el marco de los planes de cada Facultad."
+    cap_h = cap["horas_semanales"] if cap else 0
+    draw_rubro("5", "CAPACITACION", cap_desc, cap_h)
+
+    # 6 y 7. Administrativa/Gobierno
+    adm = act_dict.get("administrativa")
+    adm_desc = adm["descripcion"] if adm else "Si desempeña cargo indique."
+    adm_h = adm["horas_semanales"] if adm else 0
+    draw_rubro("6", "ACTIVIDADES DE GOBIERNO", "Si desempeña cargo indique.", 0)
+    draw_rubro("7", "ACTIVIDADES DE ADMINISTRACION", adm_desc, adm_h)
+
+    # 8. Asesoria
+    ase = next((a for a in otras_acts if "asesoria" in a["descripcion"].lower()), None)
+    ase_desc = ase["descripcion"] if ase else "Indicar el número de Resolución Decanal, precisando nombre y duración."
+    ase_h = ase["horas_semanales"] if ase else 0
+    draw_rubro("8", "ASESORIA DE TESIS, EXAMENES PROFESIONALES Y EXPERIENCIA PROFESIONAL", ase_desc, ase_h)
+
+    # 9. Responsabilidad Social
+    proy = act_dict.get("proyeccion_social")
+    proy_desc = proy["descripcion"] if proy else "Señalar actividad, proyecto programa a ejecutarse en beneficio de la comunidad."
+    proy_h = proy["horas_semanales"] if proy else 0
+    draw_rubro("9", "RESPONSABILIDAD SOCIAL UNIVERSITARIA", proy_desc, proy_h)
+
+    # 10. Comites
+    com = next((a for a in otras_acts if "comite" in a["descripcion"].lower() or "comision" in a["descripcion"].lower()), None)
+    com_desc = com["descripcion"] if com else "Consignar el número de Resolución autoritativa indicando el lapso de vigencia."
+    com_h = com["horas_semanales"] if com else 0
+    draw_rubro("10", "COMITES TECNICOS Y COMISIONES", com_desc, com_h)
+
+    # TOTAL
+    c.rect(ML, y - 16, AW - 40, 16, stroke=1, fill=0)
+    c.rect(ML + AW - 40, y - 16, 40, 16, stroke=1, fill=0)
+    c.setFont("Helvetica-Bold", 9)
+    c.drawRightString(ML + AW - 45, y - 11, "TOTAL")
+    c.drawCentredString(ML + AW - 20, y - 11, str(declaracion.horas_totales))
+    y -= 30
+
+    # ── Firmas ────────────────────────────────────────────────────────────
+    hoy = _date.today()
+    meses = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
+    c.setFont("Helvetica", 9)
+    c.drawRightString(_PW - MR - 40, y, f"Trujillo, {hoy.day} de {meses[hoy.month-1]} del {hoy.year}")
+    y -= 50
+
+    c.setLineWidth(0.5)
+    
+    # Firma 1
+    c.line(ML + 20, y, ML + 180, y)
+    c.drawCentredString(ML + 100, y - 12, "Firma del Profesor")
+    
+    # Firma 2
+    y -= 40
+    c.line(ML + 20, y, ML + 180, y)
+    c.drawCentredString(ML + 100, y - 12, "Firma del Director de Dpto.")
+
+    # Firma 3 (Derecha)
+    c.line(_PW - MR - 180, y, _PW - MR - 20, y)
+    c.drawCentredString(_PW - MR - 100, y - 12, "V° B° DECANO FAC.")
 
 
 @router.get("/declaracion-carga/{declaracion_id}")
@@ -929,3 +907,249 @@ async def pdf_declaracion_carga(
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+@router.get("/mis-formatos")
+async def pdf_mis_formatos(
+    semestre_id: int = Query(...),
+    current_user=Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Genera el PDF oficial de 2 páginas para el docente:
+    Página 1: Declaración de Carga Horaria (Lectiva y No Lectiva).
+    Página 2: Declaración Jurada (Formatos N° 2 de la UNT).
+    """
+    if current_user.role != RoleEnum.docente or not current_user.docente_id:
+        raise HTTPException(status_code=403, detail="Solo para docentes")
+
+    # Obtener declaración del semestre
+    stmt = select(DeclaracionCargaHoraria).where(
+        DeclaracionCargaHoraria.docente_id == current_user.docente_id,
+        DeclaracionCargaHoraria.semestre_id == semestre_id,
+    )
+    declaracion = (await db.execute(stmt)).scalar_one_or_none()
+    if not declaracion:
+        raise HTTPException(status_code=404, detail="No has generado tu declaración de carga horaria aún.")
+
+    doc_res = await db.execute(select(Docente).where(Docente.id == declaracion.docente_id))
+    docente = doc_res.scalar_one_or_none()
+    if not docente:
+        raise HTTPException(status_code=404, detail="Docente no encontrado")
+
+    # Carga lectiva del docente en el semestre
+    stmt2 = (
+        select(ComponenteAProgramar, Seccion, Curso)
+        .join(Seccion, ComponenteAProgramar.seccion_id == Seccion.id)
+        .join(Curso, Seccion.curso_id == Curso.id)
+        .where(
+            ComponenteAProgramar.docente_id == declaracion.docente_id,
+            Seccion.semestre_id == declaracion.semestre_id,
+        )
+        .order_by(Curso.ciclo, Curso.nombre, ComponenteAProgramar.tipo)
+    )
+    rows = (await db.execute(stmt2)).all()
+    componentes = []
+    for comp, sec, curso in rows:
+        grupo_numero = None
+        if comp.grupo_lab_id:
+            g_res = await db.execute(
+                select(GrupoLab).where(GrupoLab.id == comp.grupo_lab_id)
+            )
+            g = g_res.scalar_one_or_none()
+            if g:
+                grupo_numero = g.numero
+        componentes.append({
+            "id": comp.id,
+            "curso_nombre": curso.nombre,
+            "ciclo": curso.ciclo,
+            "seccion_letra": sec.letra,
+            "tipo": comp.tipo.value,
+            "horas_semanales": comp.horas_semanales,
+            "grupo_numero": grupo_numero,
+        })
+
+    # Actividades no lectivas
+    stmt3 = (
+        select(ActividadNoLectiva)
+        .where(ActividadNoLectiva.declaracion_id == declaracion.id)
+        .order_by(ActividadNoLectiva.created_at)
+    )
+    acts = (await db.execute(stmt3)).scalars().all()
+    actividades = [
+        {
+            "id": a.id,
+            "tipo": a.tipo.value,
+            "descripcion": a.descripcion,
+            "horas_semanales": a.horas_semanales,
+        }
+        for a in acts
+    ]
+
+    buf = BytesIO()
+    c = rl_canvas.Canvas(buf, pagesize=A4)
+    
+    # PÁGINA 1: Carga Horaria
+    _draw_declaracion_carga(c, declaracion, docente, componentes, actividades)
+    c.showPage()
+    
+    # PÁGINA 2: Declaración Jurada (Formatos N° 2)
+    _draw_declaracion_jurada(c, docente)
+    c.showPage()
+    
+    c.save()
+    buf.seek(0)
+
+    safe_name = docente.nombre_completo.replace(",", "").replace(" ", "_")[:30]
+    filename = f"formatos_oficiales_{safe_name}.pdf"
+    return StreamingResponse(
+        buf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+def _draw_declaracion_jurada(c: rl_canvas.Canvas, docente: Docente) -> None:
+    """Dibuja el Formato N° 2: Declaración Jurada."""
+    from datetime import date as _date
+    from reportlab.lib.styles import ParagraphStyle
+    from reportlab.platypus import Paragraph
+    from reportlab.lib.enums import TA_JUSTIFY, TA_CENTER
+
+    c.setPageSize(A4)
+    ML, MR = 40.0, 40.0
+    AW = _PW - ML - MR
+    y = _PH - 40
+
+    c.setFillColorRGB(0, 0, 0)
+    c.setFont("Helvetica-Bold", 11)
+    c.drawCentredString(_PW / 2, y, "FORMATO N° 2")
+    y -= 14
+    c.drawCentredString(_PW / 2, y, "DECLARACION JURADA DE NO ESTAR INCURSO EN CAUSALES")
+    y -= 12
+    c.drawCentredString(_PW / 2, y, "DE INCOMPATIBILIDAD O IMPEDIMENTO LABORAL")
+    y -= 30
+
+    styleN = ParagraphStyle(name='Normal', fontName='Helvetica', fontSize=9, leading=14, alignment=TA_JUSTIFY)
+    styleB = ParagraphStyle(name='Bold', fontName='Helvetica-Bold', fontSize=9, leading=14, alignment=TA_JUSTIFY)
+    
+    # Texto 1
+    t1 = (f"Yo, <b>{docente.nombre_completo}</b> identificado con DNI. Nro <b>{docente.dni}</b> con Código IBM Nro ______ del "
+          f"Departamento Académico Dpto. de Ingeniería de Sistemas Facultad de Ingeniería; en el marco del programa de "
+          f"Homologación de la remuneración de los docentes universitarios, dispuesto por el D.U. Nro 033-2006 y D.S. Nro "
+          f"019-2006-EF, DECLARO BAJO JURAMENTO Y EN HONOR A LA VERDAD, que:")
+    
+    p1 = Paragraph(t1, styleN)
+    w, h = p1.wrap(AW, y)
+    y -= h
+    p1.drawOn(c, ML, y)
+    y -= 10
+    
+    t2 = ("NO ESTOY INCURSO en causales de incompatibilidad laboral y NO TENGO impedimento para ejercer la docencia en "
+          "la Universidad Nacional de Trujillo, de conformidad con lo previsto en el capitulo VII de las Incompatibilidades e "
+          "Impedimentos, del Titulo VI: Los Profesores, del Estatuto Institucional vigente.")
+    p2 = Paragraph(t2, styleN)
+    w, h = p2.wrap(AW, y)
+    y -= h
+    p2.drawOn(c, ML, y)
+    y -= 10
+    
+    t3 = (f"Soy docente {docente.tipo.value.capitalize()}, a {docente.regimen.value} y NO desempeño cargo público o privado en horas que coincidan con "
+          f"el horario establecido en la Universidad Nacional de Trujillo (De conformidad con los articulos 270ro y 277ro del Estatuto "
+          f"Institucional vigente).")
+    p3 = Paragraph(t3, styleN)
+    w, h = p3.wrap(AW, y)
+    y -= h
+    p3.drawOn(c, ML, y)
+    y -= 10
+    
+    t4 = ("EN CASO DE FALTAR A LA VERDAD ME SOMETO A LAS SANCIONES QUE SEAN APLICABLES DE "
+          "ACUERDO A LEY; ASIMISMO, DE ENCONTRARME INCURSO EN SITUACION DE INCOMPATIBILIDAD O "
+          "IMPEDIMENTO PARA EJERCER LA DOCENCIA EN LA U.N.T., ME SOMETO A LAS SANCIONES PREVISTAS "
+          "POR SU ESTATUTO, "
+          "Y AUTORIZO AL FUNCIONARIO COMPETENTE DISPONGA EL DESCUENTO DE MI PLANILLA DE HABERES, "
+          "DEL MONTO QUE LA UNIDAD DE REMUNERACIONES LIQUIDE COMO PAGOS INDEBIDOS POR EL LAPSO "
+          "DE TIEMPO LABORADO ILEGALMENTE.")
+    p4 = Paragraph(t4, styleN)
+    w, h = p4.wrap(AW, y)
+    y -= h
+    p4.drawOn(c, ML, y)
+    y -= 25
+
+    # Firma 1
+    c.setFont("Helvetica", 9)
+    meses = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
+    hoy = _date.today()
+    fecha_str = f"Trujillo, {hoy.day} de {meses[hoy.month-1]} del {hoy.year}"
+    c.drawRightString(_PW - MR, y, fecha_str)
+    y -= 40
+    
+    c.setLineWidth(0.5)
+    c.line(_PW/2 - 80, y, _PW/2 + 80, y)
+    y -= 12
+    c.drawCentredString(_PW/2, y, "FIRMA DEL DECLARANTE")
+    y -= 12
+    c.drawCentredString(_PW/2, y, f"DNI: {docente.dni}")
+    
+    y -= 40
+    # Separador
+    c.setStrokeColorRGB(0.7, 0.7, 0.7)
+    c.line(ML, y, _PW - MR, y)
+    y -= 25
+
+    # Parte 2: Sedes Descentralizadas
+    c.setFont("Helvetica-Bold", 10)
+    c.drawCentredString(_PW / 2, y, "DECLARACION JURADA DE LOS DOCENTES QUE PRESTAN SERVICIOS EN SEDES")
+    y -= 12
+    c.drawCentredString(_PW / 2, y, "DESCENTRALIZADAS")
+    y -= 20
+    
+    t5 = (f"Yo, <b>{docente.nombre_completo}</b> identificado con DNI. Nro <b>{docente.dni}</b> con Código IBM Nro ______ del "
+          f"Departamento Académico Dpto. de Ingeniería de Sistemas Facultad de Ingeniería; en el marco del reglamento de "
+          f"funcionamiento de Sedes Descentralizadas (RCU Nro 072 CU-COG-2005/UNT) y la Directiva Nro 01-2007-VAC/UNT "
+          f"sobre Racionalización Académica del Personal Docentes que labora en las Sedes descentralizadas (R.C.U. Nro "
+          f"576-2007/UNT) DECLARO BAJO JURAMENTO Y EN HONOR A LA VERDAD QUE:")
+    p5 = Paragraph(t5, styleN)
+    w, h = p5.wrap(AW, y)
+    y -= h
+    p5.drawOn(c, ML, y)
+    y -= 10
+    
+    t6 = ("<b>EN MI PRESTACION DE SERVICIOS EN SEDES DESCENTRALIZADAS NO ESTOY INCURSO EN "
+          "INCOMPATIBILIDAD HORARIA NI CONTRAVENGO LA SIGUIENTE NORMATIVIDAD INSTITUCIONAL:</b><br/>"
+          "• Los docentes ordinarios a Dedicación Exclusiva y Tiempo Completo solo pueden tener carga horaria máxima de diez (10) horas semanales.<br/>"
+          "• Los docentes que ejercen cargos académicos y administrativos directivos pueden asumir carga máxima de 05 horas semanales, en forma excepcional.<br/>"
+          "• Los docentes que ejercen cargo de Decano o Director de Postgrado y aquellos en Centros de Producción no pueden asumir carga horaria en Sedes.<br/>"
+          "• Los docentes beneficiados con becas de estudio solo pueden tener carga horaria máxima de tres (03) horas semanales.<br/>"
+          "• El desarrollo de la carga en sede descentralizada no puede interferir con la carga asignada en la Sede Central.<br/>"
+          "• Los docentes que asumen carga horaria en una Sede no pueden asumir labores durante el mismo periodo en otra Sede.")
+    p6 = Paragraph(t6, ParagraphStyle(name='List', fontName='Helvetica', fontSize=8.5, leading=11, alignment=TA_JUSTIFY))
+    w, h = p6.wrap(AW, y)
+    y -= h
+    p6.drawOn(c, ML, y)
+    y -= 10
+    
+    t7 = ("En caso de faltar a la verdad así como de incurrir en incompatibilidad horaria contraviniendo los dispositivos pre-citados me "
+          "avengo a las sanciones que correspondan, y autorizo al funcionario competente disponga el descuento del pago por mis servicios en Sedes Descentralizadas, "
+          "conforme al monto que la unidad de remuneraciones liquide como pago indebido por el periodo ilegalmente laborado.")
+    p7 = Paragraph(t7, styleN)
+    w, h = p7.wrap(AW, y)
+    y -= h
+    p7.drawOn(c, ML, y)
+    y -= 25
+
+    # Firma 2
+    c.setFont("Helvetica", 9)
+    c.drawRightString(_PW - MR, y, fecha_str)
+    y -= 40
+    
+    c.setStrokeColorRGB(0, 0, 0)
+    c.line(_PW/2 - 80, y, _PW/2 + 80, y)
+    y -= 12
+    c.drawCentredString(_PW/2, y, "FIRMA DEL DECLARANTE")
+    y -= 12
+    c.drawCentredString(_PW/2, y, f"DNI: {docente.dni}")
+    
+    y -= 20
+    c.setFont("Helvetica-Oblique", 7.5)
+    c.drawCentredString(_PW/2, y, "Nota: Los docentes deben suscribir de forma obligatoria el presente formato para prestar servicios en cada Sede Descentralizada.")
+
