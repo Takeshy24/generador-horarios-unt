@@ -121,6 +121,7 @@ def _serializar_bloque(b: HorarioBloque) -> dict:
     sec = comp.seccion
     curso = sec.curso
     docente = comp.docente
+    grupo_lab = comp.grupo_lab
 
     return {
         "id": b.id,
@@ -142,6 +143,11 @@ def _serializar_bloque(b: HorarioBloque) -> dict:
                 "nombre": docente.nombre_completo,
                 "departamento": docente.departamento.nombre if docente.departamento else "—",
             } if docente else None,
+            "grupo_lab": {
+                "id": grupo_lab.id,
+                "numero": grupo_lab.numero,
+                "num_alumnos": grupo_lab.num_alumnos,
+            } if grupo_lab else None,
             "seccion": {
                 "id": sec.id,
                 "letra": sec.letra,
@@ -173,6 +179,7 @@ async def _get_bloques_db(
             selectinload(HorarioBloque.componente).options(
                 selectinload(ComponenteAProgramar.docente).selectinload(Docente.departamento),
                 selectinload(ComponenteAProgramar.seccion).selectinload(Seccion.curso),
+                selectinload(ComponenteAProgramar.grupo_lab),
             ),
         )
         .order_by(HorarioBloque.dia, HorarioBloque.hora_inicio)

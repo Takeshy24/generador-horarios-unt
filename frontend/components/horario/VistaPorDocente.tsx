@@ -17,33 +17,38 @@ const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 function BlockCell({ bloque, onClick }: { bloque: BloqueAPI; onClick: () => void }) {
   const curso   = bloque.componente.seccion.curso;
+  const docente = bloque.componente.docente;
   const tipo    = bloque.componente.tipo;
+  const grupo_lab = bloque.componente.grupo_lab;
   const style   = courseStyle(curso.id);
 
-  const nombre = curso.nombre.length > 24
-    ? curso.nombre.substring(0, 22) + "…"
+  const nombre = curso.nombre.length > 30
+    ? curso.nombre.substring(0, 28) + "…"
     : curso.nombre;
+
+  let mainText = nombre;
+  if (tipo === "L" && grupo_lab) {
+    mainText += ` (Lab - G${grupo_lab.numero})`;
+  }
+  if (docente) {
+    mainText += ` | Prof: ${apellido(docente.nombre)}`;
+  }
+  mainText += ` | Aula: ${bloque.aula.codigo}`;
 
   return (
     <div
       onClick={onClick}
-      className="h-full rounded border cursor-pointer hover:brightness-95 transition-all select-none px-1.5 py-1 flex flex-col gap-0.5 overflow-hidden"
+      className="h-full rounded border cursor-pointer hover:brightness-95 transition-all select-none px-1 py-1 flex flex-col gap-0.5 overflow-hidden"
       style={{ ...style, borderWidth: "1px", minHeight: "52px" }}
     >
       <div className="flex items-start justify-between gap-1">
         <p className="text-xs font-semibold leading-tight flex-1 truncate" style={{ color: style.color }}>
-          {nombre}
+          {mainText}
         </p>
         <span className={`shrink-0 text-xs px-1 py-0 rounded text-white font-bold ${TIPO_BADGES[tipo]}`}>
           {tipo}
         </span>
       </div>
-      <p className="text-xs opacity-70 font-mono leading-tight" style={{ color: style.color }}>
-        Ciclo {CICLO_ROMANO[curso.ciclo]} · Sec.{bloque.componente.seccion.letra}
-      </p>
-      <p className="text-xs opacity-60 truncate leading-tight" style={{ color: style.color }}>
-        {bloque.aula.codigo}
-      </p>
     </div>
   );
 }

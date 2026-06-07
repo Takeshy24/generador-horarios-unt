@@ -586,86 +586,173 @@ async def seed() -> None:
         # ── SECCIONES, GRUPOS Y COMPONENTES ───────────────────────────────
         print("Creando secciones, grupos y componentes...")
 
-        # Asignaciones reales extraídas del horario 2026-I
-        # Ciclo I (PDF pág. 1)
-        asig_1 = {
-            "3311": d_ponte,          # Desarrollo del Pensamiento Lógico Matemático
-            "3312": d_rios_gl,        # Lectura Crítica y Redacción de Textos
-            "3313": d_urtecho,        # Desarrollo Personal
-            "3314": d_guibar,         # Introducción al Análisis Matemático
-            "3315": d_cardoso,        # Estadística General
-            "3316": d_mendoza_santos, # Introducción a la Ingeniería de Sistemas
-            "3317": d_torres,         # Introducción a la Programación
-            # electivos ciclo I — sin docente asignado en el horario visible
-            "3301": None,
-            "3302": None,
-            "3303": None,
-            "3304": None,
-        }
+        # Diccionario Maestro ASIGNACIONES_2026_I: fuente de la verdad
+        ASIGNACIONES_2026_I = {
+            # --- CICLO I ---
+            "3317": {  # Introducción a la Programación
+                "T": [d_torres],
+                "L": [d_torres, d_cotrina]
+            },
+            "3316": {  # Introducción a la Ing. de Sistemas
+                "T": [d_mendoza_santos],
+                "L": []
+            },
+            "3313": {  # Desarrollo Personal
+                "T": [d_urtecho],
+                "L": []
+            },
+            "3311": {  # Des. Pensamiento Lógico Matemático
+                "T": [d_ponte],
+                "L": []
+            },
+            "3312": {  # Lectura Crítica y Redacción
+                "T": [d_rios_gl],
+                "L": []
+            },
+            "3314": {  # Intro al Análisis Matemático
+                "T": [d_guibar],
+                "L": []
+            },
+            "3315": {  # Estadística General
+                "T": [d_ipanaque],
+                "L": [d_cardoso]
+            },
 
-        # Ciclo III (PDF pág. 2)
-        asig_3 = {
-            "3331": d_carrascal,   # Administración General
-            "3332": d_agreda,      # Sistémica
-            "3333": d_laura,       # Estadística Aplicada
-            "3334": d_rojas,       # Matemática Aplicada
-            "3335": d_ferrer,      # Física Electrónica
-            "3336": d_vidal,       # POO II  (Zoraida Vidal)
-            "3337": d_obando,      # Ingeniería Gráfica (electivo)
-            "3338": d_mendez_gil,  # Psicología Organizacional (electivo)
-        }
+            # --- CICLO III ---
+            "3336": {  # Prog. Orientada a Objetos II
+                "T": [d_vidal],
+                "L": [d_vidal, d_vidal, d_vidal]
+            },
+            "3332": {  # Sistémica
+                "T": [d_agreda],
+                "L": [d_agreda, d_agreda, d_agreda]
+            },
+            "3337": {  # Ingeniería Gráfica
+                "T": [d_obando],
+                "L": [d_obando]
+            },
+            "3334": {  # Matemática Aplicada
+                "T": [d_ferrer],
+                "L": []
+            },
+            "3333": {  # Estadística Aplicada
+                "T": [d_laura],
+                "L": [d_rojas, d_rojas, d_rojas]
+            },
+            "3331": {  # Administración General
+                "T": [d_carrascal],
+                "L": []
+            },
+            "3335": {  # Física Electrónica
+                "T": [d_ferrer],
+                "L": [d_mendez_gil, d_mendez_gil, d_mendez_gil]
+            },
+            "3338": {  # Psicología Organizacional (e)
+                "T": [d_mendez_gil],
+                "L": []
+            },
 
-        # Ciclo V (PDF pág. 3)
-        asig_5 = {
-            "3351": d_cuadra,    # Contabilidad Gerencial
-            "3352": d_sanchez,   # Tecnologías Web
-            "3353": d_baca,      # Investigación de Operaciones
-            "3354": d_boy,       # Ingeniería de Datos I
-            "3355": d_arellano,  # Arquitectura y Org. de Computadoras
-            "3356": d_obando,    # Sistemas de Información
-            "3357": d_suarez,    # Teleinformática (electivo)
-            "3358": d_agreda,    # Transformación Digital (electivo)
-        }
+            # --- CICLO V ---
+            "3354": {  # Ingeniería de Datos I
+                "T": [d_boy],
+                "L": [d_boy, d_boy, d_boy]
+            },
+            "3356": {  # Sistemas de Información
+                "T": [d_obando],
+                "L": [d_obando, d_obando, d_obando]
+            },
+            "3358": {  # Transformación digital
+                "T": [d_agreda],
+                "L": [d_agreda]
+            },
+            "3352": {  # Tecnología Web
+                "T": [d_sanchez],
+                "L": [d_sanchez, d_sanchez, d_sanchez]
+            },
+            "3355": {  # Arquitectura de Computadoras
+                "T": [d_arellano],
+                "L": [d_arellano, d_arellano, d_arellano]
+            },
+            "3357": {  # Teleinformática
+                "T": [d_suarez],
+                "L": [d_suarez, d_suarez]
+            },
+            "3353": {  # Investigación de Operaciones
+                "T": [d_baca],
+                "L": [d_baca, d_baca, d_baca]
+            },
+            "3351": {  # Contabilidad Gerencial
+                "T": [d_cuadra],
+                "L": []
+            },
 
-        # Ciclo VII (PDF pág. 4)
-        asig_7 = {
-            "3371": d_gonzalez,       # Cadena de Suministro (electivo en tabla)
-            "3372": d_mendoza_santos, # Gestión de Servicios de TI
-            "3373": d_cotrina,        # Metodología de la Investigación Científica
-            "3374": d_alcantara,      # Planeamiento Estratégico de la Información
-            "3375": d_arellano,       # Redes y Comunicaciones I
-            "3376": d_santos_fz,      # Ingeniería del Software I
-            "3377": d_mendoza_rv,     # Administración de Base de Datos (electivo)
-            "3378": d_agreda,         # Negocios Electrónicos (electivo)
-        }
+            # --- CICLO VII ---
+            "3376": {  # Ingeniería de Software I
+                "T": [d_santos_fz],
+                "L": [d_sanchez, d_santos_fz]
+            },
+            "3375": {  # Redes y Comunicaciones I
+                "T": [d_arellano],
+                "L": [d_arellano, d_arellano, d_arellano]
+            },
+            "3378": {  # Negocios Electrónicos
+                "T": [d_agreda],
+                "L": []
+            },
+            "3372": {  # Gestión de Servicios de TI
+                "T": [d_mendoza_santos],
+                "L": [d_mendoza_santos]
+            },
+            "3373": {  # Metodología de la Investigación Científica
+                "T": [d_cotrina],
+                "L": []
+            },
+            "3377": {  # Administración de Base de Datos
+                "T": [d_mendoza_rv],
+                "L": [d_mendoza_rv, d_mendoza_rv]
+            },
+            "3374": {  # Planeamiento Estratégico de TI
+                "T": [d_alcantara],
+                "L": [d_alcantara, d_alcantara, d_alcantara, d_alcantara]
+            },
+            "3371": {  # Cadena de Suministros (e)
+                "T": [d_gonzalez],
+                "L": []
+            },
 
-        # Ciclo IX (PDF pág. 5)
-        asig_9 = {
-            "3391": d_mendoza_santos, # Gestión de Proyectos de TI
-            "3392": d_mendoza_rv,     # Auditoría Informática
-            "3393": d_santos_fz,      # Tesis I
-            "3394": d_mendoza_rv,     # Analítica de Negocios
-            "3395": d_alcantara,      # Computación en la Nube
-            "3396": d_gomez,          # Ingeniería Web
-            "3397": d_suarez,         # Emprendimiento Tecnológico (electivo)
-            "3398": d_suarez,         # Hackeo Ético (electivo)
-        }
-
-        # Mapa global de asignaciones por código de curso
-        asignaciones_globales = {
-            **asig_1, **asig_3, **asig_5, **asig_7, **asig_9,
-        }
-
-        # Mapa de asignaciones por (ciclo, número_en_pdf) para cursos con múltiples grupos
-        asignaciones_por_numero = {
-            (1, 1): d_torres,
-            (1, 3): d_cotrina,
-            (1, 8): d_ipanaque,
-            (1, 9): d_cardoso,
-            (7, 1): d_santos_fz,
-            (7, 3): d_sanchez,
-            (9, 1): d_santos_fz,
-            (9, 2): d_mendoza_rv,
+            # --- CICLO IX ---
+            "3393": {  # Tesis
+                "T": [d_santos_fz],
+                "L": [d_mendoza_rv]
+            },
+            "3394": {  # Analítica de Negocios
+                "T": [d_mendoza_rv],
+                "L": [d_mendoza_rv]
+            },
+            "3392": {  # Auditoría Informática
+                "T": [d_mendoza_santos],
+                "L": [d_mendoza_santos]
+            },
+            "3391": {  # Gestión de Proyectos de TI
+                "T": [d_gomez],
+                "L": [d_gomez, d_gomez]
+            },
+            "3397": {  # Emprendimiento Tecnológico
+                "T": [d_alcantara],
+                "L": [d_alcantara, d_alcantara]
+            },
+            "3396": {  # Ingeniería Web
+                "T": [d_torres],
+                "L": [d_torres, d_torres, d_torres]
+            },
+            "3395": {  # Computación en la Nube
+                "T": [d_gomez],
+                "L": [d_gomez, d_gomez, d_gomez]
+            },
+            "3398": {  # Hackeo Ético
+                "T": [d_suarez],
+                "L": [d_suarez, d_suarez]
+            },
         }
 
         # Mapa inverso: curso_codigo -> lista de números_en_pdf por ciclo
@@ -692,20 +779,6 @@ async def seed() -> None:
             1: 40, 2: 38, 3: 36, 4: 34, 5: 28,
             6: 26, 7: 24, 8: 22, 9: 20, 10: 18,
         }
-        grupos_reales_pdf = {
-            "3311": 2, "3315": 2, "3317": 2,
-            "3332": 3, "3333": 3, "3334": 1, "3335": 3, "3337": 1,
-            "3351": 3, "3352": 3, "3353": 2, "3354": 3, "3355": 3,
-            "3356": 2, "3357": 1, "3358": 1,
-            "3372": 2, "3375": 3, "3376": 2, "3377": 2, "3378": 2,
-            "3391": 3, "3392": 2, "3393": 2, "3394": 2, "3395": 3,
-            "3396": 3, "3397": 2, "3398": 2,
-        }
-        for cod, doc in asignaciones_globales.items():
-            if doc and cod in cursos:
-                n = alumnos_por_ciclo.get(cursos[cod].ciclo, 25)
-                h = horas_curso(cursos[cod], n)
-                _horas_asig[doc.dni] = _horas_asig.get(doc.dni, 0) + h
 
         # Pool de docentes de Ingeniería de Sistemas para ciclos sin asignación real
         pool_sis = [
@@ -739,6 +812,13 @@ async def seed() -> None:
             ciclo = curso.ciclo
             n_alumnos = alumnos_por_ciclo.get(ciclo, 25)
 
+            # Obtener la configuración del curso desde el diccionario maestro
+            config = ASIGNACIONES_2026_I.get(cod)
+            if config is None:
+                continue  # Omitir curso si no está en el diccionario de asignaciones
+            docentes_T = config["T"]
+            docentes_L = config["L"]
+
             seccion = Seccion(
                 curso=curso, semestre=semestre,
                 letra="A", num_alumnos=n_alumnos,
@@ -746,10 +826,10 @@ async def seed() -> None:
             session.add(seccion)
             await session.flush()
 
-            # Grupos de laboratorio (grupos de 15 alumnos)
+            # Grupos de laboratorio: el número de grupos = len(docentes_L)
             grupos: list[GrupoLab] = []
-            if curso.horas_L > 0:
-                n_grupos = grupos_reales_pdf.get(cod, max(1, (n_alumnos + 14) // 15))
+            if docentes_L:
+                n_grupos = len(docentes_L)
                 for g in range(1, n_grupos + 1):
                     alumnos_g = min(15, n_alumnos - (g - 1) * 15)
                     if alumnos_g <= 0:
@@ -759,18 +839,13 @@ async def seed() -> None:
                     grupos.append(grupo)
                 await session.flush()
 
-            # Determinar docente
-            if cod in asignaciones_globales:
-                docente_asignado = asignaciones_globales[cod]
-            else:
-                docente_asignado = siguiente_docente_para(curso, n_alumnos)
-
             # Componente T
             if curso.horas_T > 0:
+                docente_T = docentes_T[0] if docentes_T else siguiente_docente_para(curso, n_alumnos)
                 comp_t = ComponenteAProgramar(
                     seccion=seccion,
                     tipo=TipoComponenteEnum.T,
-                    docente=docente_asignado,
+                    docente=docente_T,
                     horas_semanales=curso.horas_T,
                     grupo_lab=None,
                 )
@@ -783,34 +858,28 @@ async def seed() -> None:
 
             # Componente P
             if curso.horas_P > 0:
+                docente_P = docentes_T[0] if docentes_T else siguiente_docente_para(curso, n_alumnos)
                 comp_p = ComponenteAProgramar(
                     seccion=seccion,
                     tipo=TipoComponenteEnum.P,
-                    docente=docente_asignado,
+                    docente=docente_P,
                     horas_semanales=curso.horas_P,
                     grupo_lab=None,
                 )
                 session.add(comp_p)
                 componentes_por_curso.setdefault(cod, []).append(comp_p)
 
-            # Componentes L (uno por grupo, con docentes diferentes si corresponde)
-            # Obtenemos la lista de números_en_pdf para este curso y ciclo
+            # Componentes L: uno por grupo con su docente específico
             nums_curso = [num for (cic, num) in numeros_por_curso.get(cod, []) if cic == ciclo]
 
             for idx, grupo in enumerate(grupos):
-                # Buscamos docente específico por (ciclo, número) si existe
-                docente_grupo = docente_asignado
-                num_pdf_actual = None
-                if idx < len(nums_curso):
-                    num_pdf_actual = nums_curso[idx]
-                    key = (ciclo, num_pdf_actual)
-                    if key in asignaciones_por_numero:
-                        docente_grupo = asignaciones_por_numero[key]
+                docente_L = docentes_L[idx] if idx < len(docentes_L) else siguiente_docente_para(curso, n_alumnos)
+                num_pdf_actual = nums_curso[idx] if idx < len(nums_curso) else None
 
                 comp_l = ComponenteAProgramar(
                     seccion=seccion,
                     tipo=TipoComponenteEnum.L,
-                    docente=docente_grupo,
+                    docente=docente_L,
                     horas_semanales=curso.horas_L,
                     grupo_lab=grupo,
                 )
@@ -870,7 +939,8 @@ async def seed() -> None:
             if ref.tipo_preferido:
                 prioridad = [ref.tipo_preferido] + [p for p in prioridad if p != ref.tipo_preferido]
 
-            # Primero intentamos obtener el componente EXACTO según (ciclo, numero_en_pdf)
+            # 🔴 MATCHING EXACTO: Primero y principal, usamos (ciclo, numero_en_pdf)
+            # Esto garantiza que el bloque se asigne al componente/grupo/docente correcto
             key = (ref.ciclo, ref.numero_en_pdf)
             if key in componentes_por_numero:
                 comp = componentes_por_numero[key]
@@ -884,6 +954,7 @@ async def seed() -> None:
                         if tipo_aula_compatible(tipo_req or "lab_computo", aula_tipo):
                             return comp
 
+            # Fallback: Si no hay match exacto, buscar candidatos por curso
             curso = cursos.get(ref.curso_codigo)
             candidatos: list[ComponenteAProgramar] = []
             for comp in componentes_por_curso.get(ref.curso_codigo, []):

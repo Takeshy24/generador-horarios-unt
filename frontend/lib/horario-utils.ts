@@ -11,6 +11,7 @@ export type BloqueAPI = {
     tipo: string;
     horas_semanales: number;
     docente: { id: number; nombre: string } | null;
+    grupo_lab: { id: number; numero: number; num_alumnos: number } | null;
     seccion: {
       id: number;
       letra: string;
