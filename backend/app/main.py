@@ -9,6 +9,7 @@ from app.core.db import engine
 from app.api import health, seed, auth_routes, semestres, docentes_routes, asignaciones_routes
 from app.api import horario as horario_routes
 from app.api import pdf_routes, admin_routes, director_routes, recuperacion_routes, excel_routes
+from app.api import declaracion_carga_routes
 
 
 @asynccontextmanager
@@ -47,3 +48,4 @@ app.include_router(admin_routes.router, prefix="/api")
 app.include_router(director_routes.router, prefix="/api")
 app.include_router(recuperacion_routes.router, prefix="/api")
 app.include_router(excel_routes.router, prefix="/api")
+app.include_router(declaracion_carga_routes.router, prefix="/api")

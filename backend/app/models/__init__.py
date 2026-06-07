@@ -6,6 +6,7 @@ from app.models.academico import (
     ComponenteAProgramar, HorarioBloque, ReservaRecuperacion,
     semestre_aulas_disponibles,
 )
+from app.models.carga_horaria import DeclaracionCargaHoraria, ActividadNoLectiva
 
 __all__ = [
     "Facultad", "Escuela", "Departamento", "User",
@@ -13,4 +14,5 @@ __all__ = [
     "Curso", "Aula", "Semestre", "Seccion", "GrupoLab",
     "ComponenteAProgramar", "HorarioBloque", "ReservaRecuperacion",
     "semestre_aulas_disponibles",
+    "DeclaracionCargaHoraria", "ActividadNoLectiva",
 ]

@@ -69,3 +69,19 @@ class TipoComponenteEnum(str, enum.Enum):
     T = "T"
     P = "P"
     L = "L"
+
+
+class TipoActividadNoLectivaEnum(str, enum.Enum):
+    investigacion = "investigacion"
+    administrativa = "administrativa"
+    proyeccion_social = "proyeccion_social"
+    tutoria = "tutoria"
+    capacitacion = "capacitacion"
+    otras = "otras"
+
+
+class EstadoDeclaracionEnum(str, enum.Enum):
+    borrador = "borrador"
+    pendiente_escuela = "pendiente_escuela"
+    aprobada = "aprobada"
+    rechazada = "rechazada"

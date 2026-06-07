@@ -8,7 +8,7 @@ import {
   Home, Users, BookOpen, Building2, Calendar,
   ClipboardList, BarChart2, Clock, Star, LogOut,
   GraduationCap, Settings, Info, ChevronLeft, ChevronRight,
-  BookMarked,
+  BookMarked, FileText, ClipboardCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: "Cursos del Semestre", href: "/director-escuela/cursos", icon: <BookOpen className="h-4 w-4" /> },
     { label: "Aulas Disponibles", href: "/director-escuela/aulas", icon: <Building2 className="h-4 w-4" /> },
     { label: "Generar Horario", href: "/director-escuela/generar", icon: <Calendar className="h-4 w-4" /> },
+    { label: "Declaraciones", href: "/director-escuela/declaraciones", icon: <ClipboardCheck className="h-4 w-4" /> },
   ],
   director_depto: [
     { label: "Inicio", href: "/director-depto", icon: <Home className="h-4 w-4" /> },
@@ -39,6 +40,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: "Mi Disponibilidad", href: "/docente/disponibilidad", icon: <Clock className="h-4 w-4" /> },
     { label: "Mis Preferencias", href: "/docente/preferencias", icon: <Star className="h-4 w-4" /> },
     { label: "Mis Cursos", href: "/docente/cursos", icon: <BookOpen className="h-4 w-4" /> },
+    { label: "Declaración de Carga", href: "/docente/declaracion-carga", icon: <FileText className="h-4 w-4" /> },
     { label: "Mi Horario", href: "/docente/horario", icon: <Calendar className="h-4 w-4" /> },
     { label: "Recuperación", href: "/docente/recuperacion", icon: <BookMarked className="h-4 w-4" /> },
   ],

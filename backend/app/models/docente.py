@@ -13,6 +13,7 @@ from app.models.enums import (
 if TYPE_CHECKING:
     from app.models.institucional import Departamento, User
     from app.models.academico import ComponenteAProgramar, ReservaRecuperacion
+    from app.models.carga_horaria import DeclaracionCargaHoraria
 
 
 class Docente(Base):
@@ -36,6 +37,7 @@ class Docente(Base):
     )
     componentes: Mapped[List["ComponenteAProgramar"]] = relationship(back_populates="docente")
     reservas_recuperacion: Mapped[List["ReservaRecuperacion"]] = relationship(back_populates="docente")
+    declaraciones_carga: Mapped[List["DeclaracionCargaHoraria"]] = relationship(back_populates="docente")
 
 
 class DocenteCargo(Base):
