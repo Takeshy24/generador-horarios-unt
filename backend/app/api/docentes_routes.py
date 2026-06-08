@@ -7,6 +7,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth_routes import get_current_user
+from app.core.constantes import horas_segun_regimen
 from app.core.db import get_db
 from app.models import (
     ComponenteAProgramar, Curso, Docente, DocenteDisponibilidad,
@@ -15,12 +16,6 @@ from app.models import (
 from app.models.enums import DiaEnum, TurnoEnum
 
 router = APIRouter(prefix="/docentes", tags=["docentes"])
-
-HORAS_REQUERIDAS: dict[str, int] = {
-    "DE": 40, "TC": 40, "TP1": 20, "TP2": 16, "TP3": 12,
-    "CONTRATO_A1": 16, "CONTRATO_A2": 20, "CONTRATO_A3": 24,
-    "CONTRATO_B1": 16, "CONTRATO_B2": 20, "CONTRATO_B3": 24,
-}
 
 
 def _horas_totales(disponibilidades: list[DocenteDisponibilidad]) -> float:
@@ -79,7 +74,7 @@ async def get_disponibilidad(
     records = result.scalars().all()
 
     total = _horas_totales(list(records))
-    requeridas = HORAS_REQUERIDAS.get(docente.regimen.value, 20)
+    requeridas = horas_segun_regimen(docente.regimen.value)
 
     return {
         "disponibilidades": [

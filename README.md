@@ -76,6 +76,7 @@ Frontend en **http://localhost:3000**
 | Director Escuela  | director.escuela@unt.edu.pe  | dir123   |
 | Director Depto    | director.depto@unt.edu.pe    | depto123 |
 | Docente           | docente@unt.edu.pe           | doc123   |
+| Secretaria        | secretaria@unt.edu.pe        | sec123   |
 
 ---
 

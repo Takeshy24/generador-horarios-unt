@@ -21,7 +21,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
-from sqlalchemy import select, func
+from sqlalchemy import select, func, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -29,11 +29,12 @@ from app.core.db import get_db
 from app.api.auth_routes import get_current_user
 from app.models import (
     User, HorarioBloque, ComponenteAProgramar,
-    Aula, Docente, DocenteDisponibilidad, Semestre,
+    Aula, Docente, DocenteDisponibilidad, Semestre, TurnoDocente
 )
 from app.models.academico import Seccion, Curso
-from app.models.enums import RoleEnum, DiaEnum, EstadoSemestreEnum
-from app.motor.orquestador import ejecutar_generacion, cargar_datos_para_prevalidacion
+from app.models.enums import RoleEnum, DiaEnum, EstadoSemestreEnum, EstadoTurnoEnum
+from app.motor.orquestador import ejecutar_generacion, cargar_datos_para_prevalidacion, _cargar_datos
+from app.motor.generador import generar
 from app.motor.pre_validador import pre_validar
 from app.motor.restricciones import verificar_todas, Violacion
 from app.motor.tipos import (
@@ -98,6 +99,15 @@ class ValidarMovimientoRequest(BaseModel):
     nueva_aula_id: int
 
 
+class JuezMovimientoRequest(BaseModel):
+    docente_id: Optional[int]
+    componente_id: int
+    dia: str
+    hora_inicio: str  # "08:00"
+    hora_fin: str     # "10:50"
+    aula_id: int
+
+
 class ViolacionOut(BaseModel):
     restriccion: str
     mensaje: str
@@ -121,6 +131,7 @@ def _serializar_bloque(b: HorarioBloque) -> dict:
     sec = comp.seccion
     curso = sec.curso
     docente = comp.docente
+    grupo_lab = comp.grupo_lab
 
     return {
         "id": b.id,
@@ -142,6 +153,11 @@ def _serializar_bloque(b: HorarioBloque) -> dict:
                 "nombre": docente.nombre_completo,
                 "departamento": docente.departamento.nombre if docente.departamento else "—",
             } if docente else None,
+            "grupo_lab": {
+                "id": grupo_lab.id,
+                "numero": grupo_lab.numero,
+                "num_alumnos": grupo_lab.num_alumnos,
+            } if grupo_lab else None,
             "seccion": {
                 "id": sec.id,
                 "letra": sec.letra,
@@ -173,6 +189,7 @@ async def _get_bloques_db(
             selectinload(HorarioBloque.componente).options(
                 selectinload(ComponenteAProgramar.docente).selectinload(Docente.departamento),
                 selectinload(ComponenteAProgramar.seccion).selectinload(Seccion.curso),
+                selectinload(ComponenteAProgramar.grupo_lab),
             ),
         )
         .order_by(HorarioBloque.dia, HorarioBloque.hora_inicio)
@@ -686,6 +703,118 @@ async def validar_movimiento(
     return await _validar_movimiento_logic(req, db)
 
 
+@router.post("/juez-movimiento")
+async def juez_movimiento(
+    req: JuezMovimientoRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    El Juez de Movimientos para el Bidding System.
+    Valida si una nueva asignación es posible.
+    """
+    # 1. Cargar el componente y aula
+    comp_res = await db.execute(
+        select(ComponenteAProgramar)
+        .where(ComponenteAProgramar.id == req.componente_id)
+        .options(
+            selectinload(ComponenteAProgramar.seccion).selectinload(Seccion.curso),
+            selectinload(ComponenteAProgramar.docente).options(
+                selectinload(Docente.disponibilidades),
+                selectinload(Docente.cargos),
+            )
+        )
+    )
+    comp = comp_res.scalar_one_or_none()
+    if not comp:
+        raise HTTPException(status_code=404, detail="Componente no encontrado")
+
+    aula_res = await db.execute(select(Aula).where(Aula.id == req.aula_id))
+    nueva_aula = aula_res.scalar_one_or_none()
+    if not nueva_aula:
+        raise HTTPException(status_code=404, detail="Aula no encontrada")
+
+    curso = comp.seccion.curso
+    tipo_aula_req = (curso.tipo_lab_requerido or "lab_computo") if comp.tipo.value == "L" else "comun"
+
+    try:
+        start_h = int(req.hora_inicio.split(":")[0])
+        end_h = int(req.hora_fin.split(":")[0])
+    except (ValueError, IndexError):
+        raise HTTPException(status_code=422, detail="Formato de hora inválido. Use 'HH:MM'")
+    
+    n_horas = end_h - start_h + 1
+
+    comp_domain = ComponenteDomain(
+        id=comp.id,
+        seccion_id=comp.seccion_id,
+        curso_id=curso.id,
+        curso_nombre=curso.nombre,
+        ciclo=curso.ciclo,
+        tipo_componente=comp.tipo.value,
+        docente_id=req.docente_id or comp.docente_id,
+        horas_semanales=n_horas,
+        num_alumnos=comp.seccion.num_alumnos,
+        tipo_aula_requerido=tipo_aula_req,
+        seccion_letra=comp.seccion.letra,
+        curso_codigo=curso.codigo,
+    )
+
+    aula_domain = AulaDomain(
+        id=nueva_aula.id,
+        codigo=nueva_aula.codigo,
+        tipo=nueva_aula.tipo.value,
+        capacidad=nueva_aula.capacidad,
+    )
+
+    docente_domain = None
+    if comp.docente:
+        d = comp.docente
+        tope = TOPES_REGIMEN.get(d.regimen.value, 8)
+        reduccion = max(
+            (REDUCCION_POR_CARGO.get(c.cargo, 0) for c in d.cargos if c.fecha_fin is None),
+            default=0,
+        )
+        docente_domain = DocenteDomain(
+            id=d.id,
+            nombre=d.nombre_completo,
+            tipo=d.tipo.value,
+            antiguedad_anios=(_HOY - d.fecha_ingreso).days / 365.25,
+            disponibilidad=tuple(
+                DisponibilidadSlot(
+                    dia=disp.dia.value,
+                    hora_inicio=disp.hora_inicio,
+                    hora_fin=disp.hora_fin,
+                )
+                for disp in d.disponibilidades
+            ),
+            tope_horas=max(0, tope - reduccion),
+        )
+
+    # Cargar estado (para validación de algo NUEVO, no hay bloque a excluir)
+    semestre_id = comp.seccion.semestre_id
+    estado, componentes_map = await _cargar_estado_para_validacion(db, semestre_id)
+    componentes_map[comp.id] = comp_domain
+
+    nuevo_dia = req.dia.upper()
+
+    violaciones = verificar_todas(
+        comp=comp_domain,
+        dia=nuevo_dia,
+        start_h=start_h,
+        aula=aula_domain,
+        estado=estado,
+        docente=docente_domain,
+        componentes_map=componentes_map,
+    )
+
+    if not violaciones:
+        return {"valido": True, "mensaje": "Movimiento válido."}
+    else:
+        # Prompt 4 solo pide el mensaje general o el primero
+        return {"valido": False, "mensaje": violaciones[0].mensaje}
+
+
 # ── PATCH /api/horario/bloques/{bloque_id} ────────────────────────────────────
 
 @router.patch("/bloques/{bloque_id}")
@@ -818,6 +947,96 @@ async def list_aulas_all(
     ]
 
 
+# ── POST /api/horario/auto-completar ─────────────────────────────────────────
+
+@router.post("/auto-completar")
+async def auto_completar_horario(
+    semestre_id: int = Query(...),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Completa automáticamente los horarios faltantes sin borrar los ya existentes.
+    - Carga los bloques ya persistidos como estado inicial del motor.
+    - El motor solo asigna horas que aún faltan por componente.
+    - Al terminar, marca todos los turnos del semestre como FINALIZADO.
+    Acceso: secretaria, admin, director_escuela.
+    """
+    if user.role not in (RoleEnum.secretaria, RoleEnum.admin, RoleEnum.director_escuela):
+        raise HTTPException(status_code=403, detail="No autorizado")
+
+    sem_res = await db.execute(select(Semestre).where(Semestre.id == semestre_id))
+    semestre = sem_res.scalar_one_or_none()
+    if not semestre:
+        raise HTTPException(status_code=404, detail="Semestre no encontrado")
+
+    # Cargar bloques ya existentes y convertirlos a SlotAsignado
+    bloques_res = await db.execute(
+        select(HorarioBloque).where(HorarioBloque.semestre_id == semestre_id)
+    )
+    bloques_existentes = bloques_res.scalars().all()
+
+    estado_inicial = [
+        SlotAsignado(
+            componente_id=b.componente_id,
+            dia=b.dia.value,
+            hora_inicio=b.hora_inicio,
+            hora_fin=b.hora_fin,
+            aula_id=b.aula_id,
+        )
+        for b in bloques_existentes
+    ]
+    ids_existentes = {
+        (b.componente_id, b.dia.value, b.hora_inicio, b.hora_fin, b.aula_id)
+        for b in bloques_existentes
+    }
+
+    componentes, docentes, aulas, _ = await _cargar_datos(db, semestre_id)
+
+    resultado = generar(
+        componentes,
+        docentes,
+        aulas,
+        plantilla=None,
+        estado_inicial=estado_inicial,
+    )
+
+    # Persistir solo bloques NUEVOS (los que no estaban antes)
+    nuevos_bloques = 0
+    for slot in resultado.asignaciones:
+        key = (slot.componente_id, slot.dia, slot.hora_inicio, slot.hora_fin, slot.aula_id)
+        if key not in ids_existentes:
+            db.add(HorarioBloque(
+                semestre_id=semestre_id,
+                componente_id=slot.componente_id,
+                dia=DiaEnum(slot.dia),
+                hora_inicio=slot.hora_inicio,
+                hora_fin=slot.hora_fin,
+                aula_id=slot.aula_id,
+            ))
+            nuevos_bloques += 1
+
+    # Marcar todos los turnos del semestre como FINALIZADO
+    await db.execute(
+        update(TurnoDocente)
+        .where(TurnoDocente.semestre_id == semestre_id)
+        .values(estado=EstadoTurnoEnum.finalizado)
+    )
+
+    await db.commit()
+
+    return {
+        "ok": True,
+        "bloques_previos": len(bloques_existentes),
+        "bloques_nuevos": nuevos_bloques,
+        "componentes_colocados": resultado.componentes_colocados,
+        "total_componentes": resultado.total_componentes,
+        "porcentaje": resultado.porcentaje_colocado,
+        "infactibles": len(resultado.infactibles),
+        "tiempo_segundos": resultado.tiempo_segundos,
+    }
+
+
 # ── POST /api/horario/publicar ────────────────────────────────────────────────
 
 @router.post("/publicar")
@@ -869,3 +1088,296 @@ async def despublicar_horario(
     await db.commit()
     logger.info("Semestre %d despublicado por %s", semestre_id, user.email)
     return {"ok": True, "estado": "generando"}
+
+
+# ── NUEVOS ENDPOINTS PARA BIDDING SYSTEM (INTERFAZ DOCENTE) ────────────────────
+
+@router.get("/ocupacion-general")
+async def ocupacion_general(
+    semestre_id: int,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user)
+):
+    """
+    Retorna los bloques ya guardados en el semestre actual para colorear el mapa de calor.
+    Solo retorna información básica para evitar payloads muy grandes.
+    """
+    stmt = (
+        select(HorarioBloque, ComponenteAProgramar, Seccion, Curso)
+        .join(ComponenteAProgramar, HorarioBloque.componente_id == ComponenteAProgramar.id)
+        .join(Seccion, ComponenteAProgramar.seccion_id == Seccion.id)
+        .join(Curso, Seccion.curso_id == Curso.id)
+        .where(HorarioBloque.semestre_id == semestre_id)
+    )
+    res = await db.execute(stmt)
+    bloques = res.all()
+
+    return [
+        {
+            "id": b.HorarioBloque.id,
+            "dia": b.HorarioBloque.dia.value,
+            "hora_inicio": b.HorarioBloque.hora_inicio.strftime("%H:%M"),
+            "hora_fin": b.HorarioBloque.hora_fin.strftime("%H:%M"),
+            "aula_id": b.HorarioBloque.aula_id,
+            "tipo_componente": b.ComponenteAProgramar.tipo.value,
+            "ciclo": b.Curso.ciclo,
+            "docente_id": b.ComponenteAProgramar.docente_id
+        }
+        for b in bloques
+    ]
+
+
+@router.get("/mi-carga")
+async def mi_carga_bidding(
+    semestre_id: int,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user)
+):
+    """
+    Retorna todos los ComponenteAProgramar del docente autenticado
+    e indica cuántas horas semanales ya han sido ubicadas.
+    """
+    if user.role != RoleEnum.docente or not user.docente_id:
+        raise HTTPException(status_code=403, detail="Solo accesible para docentes")
+
+    # Obtener componentes del docente en el semestre
+    stmt_comp = (
+        select(ComponenteAProgramar, Seccion, Curso)
+        .join(Seccion, ComponenteAProgramar.seccion_id == Seccion.id)
+        .join(Curso, Seccion.curso_id == Curso.id)
+        .where(
+            Seccion.semestre_id == semestre_id,
+            ComponenteAProgramar.docente_id == user.docente_id
+        )
+    )
+    comps = (await db.execute(stmt_comp)).all()
+
+    # Obtener los bloques ya asignados (docente_id lives on ComponenteAProgramar, not HorarioBloque)
+    stmt_bloq = (
+        select(HorarioBloque)
+        .join(ComponenteAProgramar, HorarioBloque.componente_id == ComponenteAProgramar.id)
+        .where(
+            HorarioBloque.semestre_id == semestre_id,
+            ComponenteAProgramar.docente_id == user.docente_id
+        )
+    )
+    bloques = (await db.execute(stmt_bloq)).scalars().all()
+
+    carga = []
+    for comp, sec, cur in comps:
+        # Sumar horas ubicadas para este componente
+        horas_ubicadas = sum(
+            _duracion_horas(b.hora_inicio, b.hora_fin)
+            for b in bloques
+            if b.componente_id == comp.id
+        )
+        tipo_aula_req = (cur.tipo_lab_requerido or "lab_computo") if comp.tipo.value == "L" else "comun"
+        carga.append({
+            "componente_id": comp.id,
+            "curso_nombre": cur.nombre,
+            "seccion": sec.letra,
+            "tipo_componente": comp.tipo.value,
+            "horas_totales": comp.horas_semanales,
+            "horas_ubicadas": horas_ubicadas,
+            "horas_pendientes": max(0, comp.horas_semanales - horas_ubicadas),
+            "duracion_bloque": min(comp.horas_semanales, 2) if (comp.horas_semanales - horas_ubicadas) >= 2 else 1,
+            "ciclo": cur.ciclo,
+            "tipo_aula_requerida": tipo_aula_req,
+        })
+
+    return carga
+
+
+class GuardarBloqueRequest(BaseModel):
+    semestre_id: int
+    componente_id: int
+    dia: str
+    hora_inicio: str
+    hora_fin: str
+    aula_id: int
+
+
+@router.post("/guardar-bloque")
+async def guardar_bloque_bidding(
+    req: GuardarBloqueRequest,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user)
+):
+    """
+    Valida y guarda un bloque interactivo si el turno está EN_CURSO.
+    """
+    if user.role != RoleEnum.docente or not user.docente_id:
+        raise HTTPException(status_code=403, detail="Solo accesible para docentes")
+
+    # 1. Validar turno EN_CURSO (con actualización lazy)
+    from datetime import datetime, timezone
+    ahora = datetime.now(timezone.utc)
+    
+    # Expirar lo viejo de su turno
+    await db.execute(
+        update(TurnoDocente)
+        .where(
+            TurnoDocente.docente_id == user.docente_id,
+            TurnoDocente.semestre_id == req.semestre_id,
+            TurnoDocente.estado.in_([EstadoTurnoEnum.pendiente, EstadoTurnoEnum.en_curso]),
+            TurnoDocente.hora_fin < ahora
+        )
+        .values(estado=EstadoTurnoEnum.expirado)
+    )
+    await db.commit()
+
+    turno = (await db.execute(
+        select(TurnoDocente)
+        .where(
+            TurnoDocente.docente_id == user.docente_id,
+            TurnoDocente.semestre_id == req.semestre_id,
+            TurnoDocente.estado == EstadoTurnoEnum.en_curso
+        )
+    )).scalar_one_or_none()
+
+    if not turno:
+        raise HTTPException(status_code=403, detail="Tu turno de selección no está activo.")
+
+    # 2. Convertir inputs
+    dia_enum = DiaEnum(req.dia)
+    h_inicio = time.fromisoformat(req.hora_inicio)
+    h_fin = time.fromisoformat(req.hora_fin)
+
+    # 3. Cargar el componente a programar
+    comp_stmt = (
+        select(ComponenteAProgramar, Seccion, Curso)
+        .join(Seccion, ComponenteAProgramar.seccion_id == Seccion.id)
+        .join(Curso, Seccion.curso_id == Curso.id)
+        .where(ComponenteAProgramar.id == req.componente_id)
+    )
+    comp_row = (await db.execute(comp_stmt)).first()
+    if not comp_row:
+        raise HTTPException(status_code=404, detail="Componente no encontrado")
+    
+    comp, sec, cur = comp_row
+    
+    # Validar que pertenece al docente
+    if comp.docente_id != user.docente_id:
+        raise HTTPException(status_code=403, detail="Componente no asignado a ti")
+
+    # 4. Validar tope de horas
+    duracion_intento = _duracion_horas(h_inicio, h_fin)
+    bloques_existentes_stmt = select(HorarioBloque).where(HorarioBloque.componente_id == req.componente_id)
+    bloques_exist = (await db.execute(bloques_existentes_stmt)).scalars().all()
+    horas_actuales = sum(_duracion_horas(b.hora_inicio, b.hora_fin) for b in bloques_exist)
+
+    if horas_actuales + duracion_intento > comp.horas_semanales:
+        return {"valido": False, "mensaje": f"Supera las horas del componente (Permitidas: {comp.horas_semanales}, Ya asignadas: {horas_actuales}, Intento: {duracion_intento})"}
+
+    # 5. Cargar datos del motor para el Juez de Horarios
+    componentes_list, docentes_list, aulas_list = await cargar_datos_para_prevalidacion(db, req.semestre_id)
+    aulas_map = {a.id: a for a in aulas_list}
+    aula_domain = aulas_map.get(req.aula_id)
+    if not aula_domain:
+        raise HTTPException(status_code=404, detail="Aula no encontrada o no disponible para este semestre")
+
+    componentes_map = {c.id: c for c in componentes_list}
+    docentes_map = {d.id: d for d in docentes_list}
+
+    tipo_aula_req = (cur.tipo_lab_requerido or "lab_computo") if comp.tipo.value == "L" else "comun"
+    comp_domain = ComponenteDomain(
+        id=comp.id,
+        seccion_id=sec.id,
+        curso_id=cur.id,
+        curso_nombre=cur.nombre,
+        ciclo=cur.ciclo,
+        tipo_componente=comp.tipo.value,
+        docente_id=comp.docente_id,
+        horas_semanales=duracion_intento,
+        num_alumnos=sec.num_alumnos,
+        tipo_aula_requerido=tipo_aula_req,
+        seccion_letra=sec.letra,
+        curso_codigo=cur.codigo,
+    )
+
+    bloques_sem = (await db.execute(
+        select(HorarioBloque).where(HorarioBloque.semestre_id == req.semestre_id)
+    )).scalars().all()
+    estado_slots = [
+        SlotAsignado(
+            componente_id=b.componente_id,
+            dia=b.dia.value,
+            hora_inicio=b.hora_inicio,
+            hora_fin=b.hora_fin,
+            aula_id=b.aula_id,
+        )
+        for b in bloques_sem
+    ]
+
+    # 6. Juez de Movimiento (verificar_todas con firma correcta)
+    docente_domain = docentes_map.get(comp.docente_id)
+    violaciones = verificar_todas(
+        comp_domain,
+        req.dia,
+        h_inicio.hour,
+        aula_domain,
+        estado_slots,
+        docente_domain,
+        componentes_map,
+    )
+
+    if violaciones:
+        main_v = violaciones[0]
+        return {"valido": False, "mensaje": f"{main_v.restriccion}: {main_v.mensaje}"}
+
+    # 7. Si pasa, lo guardamos!
+    nuevo_bloque = HorarioBloque(
+        semestre_id=req.semestre_id,
+        componente_id=req.componente_id,
+        aula_id=req.aula_id,
+        dia=dia_enum,
+        hora_inicio=h_inicio,
+        hora_fin=h_fin
+    )
+    db.add(nuevo_bloque)
+    await db.commit()
+
+    return {"valido": True, "mensaje": "Bloque asignado exitosamente.", "bloque_id": nuevo_bloque.id}
+
+
+@router.delete("/eliminar-bloque/{bloque_id}")
+async def eliminar_bloque_bidding(
+    bloque_id: int,
+    semestre_id: int = Query(...),
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user)
+):
+    """
+    Elimina un bloque si el turno del docente sigue activo.
+    """
+    if user.role != RoleEnum.docente or not user.docente_id:
+        raise HTTPException(status_code=403, detail="Solo accesible para docentes")
+
+    turno = (await db.execute(
+        select(TurnoDocente)
+        .where(
+            TurnoDocente.docente_id == user.docente_id,
+            TurnoDocente.semestre_id == semestre_id,
+            TurnoDocente.estado == EstadoTurnoEnum.en_curso
+        )
+    )).scalar_one_or_none()
+
+    if not turno:
+        raise HTTPException(status_code=403, detail="No puedes modificar la grilla porque tu turno ya no está activo.")
+
+    bloque_res = await db.execute(
+        select(HorarioBloque)
+        .where(HorarioBloque.id == bloque_id)
+        .options(selectinload(HorarioBloque.componente))
+    )
+    bloque = bloque_res.scalar_one_or_none()
+    if not bloque:
+        raise HTTPException(status_code=404, detail="Bloque no encontrado")
+
+    if bloque.componente.docente_id != user.docente_id:
+        raise HTTPException(status_code=403, detail="No puedes eliminar un bloque que no es tuyo")
+
+    await db.delete(bloque)
+    await db.commit()
+
+    return {"ok": True, "mensaje": "Bloque eliminado exitosamente."}

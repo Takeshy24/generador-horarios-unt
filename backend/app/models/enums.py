@@ -6,6 +6,7 @@ class RoleEnum(str, enum.Enum):
     director_escuela = "director_escuela"
     director_depto = "director_depto"
     docente = "docente"
+    secretaria = "secretaria"
 
 
 class TipoDocenteEnum(str, enum.Enum):
@@ -69,3 +70,26 @@ class TipoComponenteEnum(str, enum.Enum):
     T = "T"
     P = "P"
     L = "L"
+
+
+class TipoActividadNoLectivaEnum(str, enum.Enum):
+    investigacion = "investigacion"
+    administrativa = "administrativa"
+    proyeccion_social = "proyeccion_social"
+    tutoria = "tutoria"
+    capacitacion = "capacitacion"
+    otras = "otras"
+
+
+class EstadoDeclaracionEnum(str, enum.Enum):
+    borrador = "borrador"
+    pendiente_escuela = "pendiente_escuela"
+    aprobada = "aprobada"
+    rechazada = "rechazada"
+
+
+class EstadoTurnoEnum(str, enum.Enum):
+    pendiente = "pendiente"
+    en_curso = "en_curso"
+    finalizado = "finalizado"
+    expirado = "expirado"

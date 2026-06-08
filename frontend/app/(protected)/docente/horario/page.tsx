@@ -1,307 +1,476 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { Calendar, Download, Loader2, Lock } from "lucide-react";
+import {
+  Calendar, Loader2, Lock, Clock, CheckCircle2,
+  AlertTriangle, XCircle, ChevronRight, X
+} from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  buildGrid, DIAS, DIAS_LABELS, TODAS_HORAS,
-  TIPO_BADGES, courseStyle, type BloqueAPI,
-} from "@/lib/horario-utils";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
-type DocenteInfo = { id: number; nombre_completo: string; tipo: string; regimen: string };
-type SemestreInfo = { id: number; codigo: string; estado: string };
+const DIAS = ["LUNES", "MARTES", "MIERCOLES", "JUEVES", "VIERNES", "SABADO"];
+const TODAS_HORAS = Array.from({ length: 15 }, (_, i) => i + 7); // 7 a 21
+const TIPO_BADGES: Record<string, string> = { T: "bg-blue-100 text-blue-800", P: "bg-green-100 text-green-800", L: "bg-purple-100 text-purple-800" };
 
-export default function MiHorarioPage() {
+type SemestreInfo = { id: number; codigo: string; estado: string };
+type TurnoInfo = { id: number; hora_inicio: string; hora_fin: string; estado: string };
+type ComponenteCarga = { componente_id: number; curso_nombre: string; seccion: string; tipo_componente: string; horas_totales: number; horas_ubicadas: number; horas_pendientes: number; duracion_bloque: number; ciclo: number; tipo_aula_requerida: string; };
+type Ocupacion = { id: number; dia: string; hora_inicio: string; hora_fin: string; aula_id: number; tipo_componente: string; ciclo: number; docente_id: number; };
+type Aula = { id: number; codigo: string; tipo: string; capacidad: number; };
+
+export default function MiHorarioBiddingPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
+  const token = session?.user?.access_token;
+  const docenteId = session?.user?.docente_id;
 
-  const [docente,      setDocente]      = useState<DocenteInfo | null>(null);
-  const [semestre,     setSemestre]     = useState<SemestreInfo | null>(null);
-  const [bloques,      setBloques]      = useState<BloqueAPI[]>([]);
-  const [loading,      setLoading]      = useState(true);
-  const [error,        setError]        = useState<string | null>(null);
-  const [downloading,    setDownloading]    = useState(false);
-  const [downloadingXlsx, setDownloadingXlsx] = useState(false);
+  const [semestre, setSemestre] = useState<SemestreInfo | null>(null);
+  const [turno, setTurno] = useState<TurnoInfo | null>(null);
+  const [carga, setCarga] = useState<ComponenteCarga[]>([]);
+  const [ocupacion, setOcupacion] = useState<Ocupacion[]>([]);
+  const [aulas, setAulas] = useState<Aula[]>([]);
+  
+  const [loading, setLoading] = useState(true);
+  const [now, setNow] = useState(new Date());
 
-  const loadData = useCallback(async () => {
-    if (!session?.user?.access_token) return;
-    const token = session.user.access_token;
-    setLoading(true);
-    setError(null);
+  const [selectedComponent, setSelectedComponent] = useState<ComponenteCarga | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [cellClicked, setCellClicked] = useState<{ dia: string; hora: number } | null>(null);
+  const [selectedAula, setSelectedAula] = useState<string>("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  // 1. Reloj en vivo
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  // 2. Carga inicial
+  const fetchData = useCallback(async (isPolling = false) => {
+    if (!token) return;
+    if (!isPolling) setLoading(true);
     try {
       const headers = { Authorization: `Bearer ${token}` };
-      const [docRes, semRes] = await Promise.all([
-        fetch(`${API}/api/docentes/me`, { headers }),
-        fetch(`${API}/api/semestres/activo`, { headers }),
-      ]);
-      const doc: DocenteInfo = await docRes.json();
-      const sem: SemestreInfo = await semRes.json();
-      setDocente(doc);
-      setSemestre(sem);
+      const semRes = await fetch(`${API}/api/semestres/activo`, { headers });
+      const semData = await semRes.json();
+      setSemestre(semData);
 
-      if (sem.estado === "publicado") {
-        const horarioRes = await fetch(
-          `${API}/api/horario/semestre/${sem.id}/docente/${doc.id}`,
-          { headers }
-        );
-        const horario = await horarioRes.json();
-        setBloques(horario.bloques ?? []);
+      if (semData && semData.id) {
+        const [turnoRes, cargaRes, ocupRes, aulasRes] = await Promise.all([
+          fetch(`${API}/api/turnos/mi-turno`, { headers }),
+          fetch(`${API}/api/horario/mi-carga?semestre_id=${semData.id}`, { headers }),
+          fetch(`${API}/api/horario/ocupacion-general?semestre_id=${semData.id}`, { headers }),
+          fetch(`${API}/api/horario/aulas-all`, { headers })
+        ]);
+        
+        const turnoData = await turnoRes.json();
+        setTurno(turnoData.turno || null);
+        
+        if (cargaRes.ok) setCarga(await cargaRes.json());
+        if (ocupRes.ok) setOcupacion(await ocupRes.json());
+        if (aulasRes.ok) setAulas(await aulasRes.json());
       }
-    } catch {
-      setError("Error al cargar el horario. Intenta recargar la página.");
+    } catch (e) {
+      console.error(e);
     } finally {
-      setLoading(false);
+      if (!isPolling) setLoading(false);
     }
-  }, [session]);
+  }, [token]);
 
   useEffect(() => {
     if (status === "loading") return;
     if (!session) { router.replace("/login"); return; }
     if (session.user.role !== "docente") { router.replace("/"); return; }
-    loadData();
-  }, [status, session, router, loadData]);
+    fetchData();
+  }, [status, session, router, fetchData]);
 
-  const handleDescargarExcel = async () => {
-    if (!session?.user?.access_token || !semestre || !docente) return;
-    setDownloadingXlsx(true);
+  // Polling cada 5 segundos si el semestre está generando (Bidding mode)
+  useEffect(() => {
+    if (!semestre || semestre.estado !== "generando") return;
+    const t = setInterval(() => fetchData(true), 5000);
+    return () => clearInterval(t);
+  }, [semestre, fetchData]);
+
+  // Modals & Actions
+  const handleCellClick = (dia: string, hora: number) => {
+    if (turno?.estado !== "EN_CURSO") return;
+    if (!selectedComponent) return alert("Primero selecciona un curso de tu carga pendiente (Barra Lateral).");
+    if (selectedComponent.horas_pendientes <= 0) return alert("Este curso ya tiene todas sus horas asignadas.");
+    setCellClicked({ dia, hora });
+    setSaveError(null);
+    setSelectedAula("");
+    setModalOpen(true);
+  };
+
+  const handleSaveBloque = async () => {
+    if (!selectedAula || !cellClicked || !selectedComponent || !semestre || !token) return;
+    setIsSaving(true);
+    setSaveError(null);
     try {
-      const res = await fetch(
-        `${API}/api/horario/excel/docente/${docente.id}?semestre_id=${semestre.id}`,
-        { headers: { Authorization: `Bearer ${session.user.access_token}` } }
-      );
-      if (!res.ok) throw new Error(`Error ${res.status}`);
-      const blob = await res.blob();
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = `mi_horario_${semestre.codigo}.xlsx`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(link.href);
-    } catch {
-      setError("Error al descargar el Excel.");
+      const startH = String(cellClicked.hora).padStart(2, '0') + ":00";
+      const endH = String(cellClicked.hora + selectedComponent.duracion_bloque).padStart(2, '0') + ":00";
+      
+      const payload = {
+        semestre_id: semestre.id,
+        componente_id: selectedComponent.componente_id,
+        dia: cellClicked.dia,
+        hora_inicio: startH,
+        hora_fin: endH,
+        aula_id: parseInt(selectedAula)
+      };
+
+      const res = await fetch(`${API}/api/horario/guardar-bloque`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      
+      if (data.valido) {
+        setModalOpen(false);
+        setSelectedAula("");
+        fetchData(true);
+      } else {
+        setSaveError(data.mensaje);
+      }
+    } catch (e) {
+      console.error(e);
+      setSaveError("Error de red al comunicarse con el servidor.");
     } finally {
-      setDownloadingXlsx(false);
+      setIsSaving(false);
     }
   };
 
-  const handleDescargarPdf = async () => {
-    if (!session?.user?.access_token || !semestre || !docente) return;
-    setDownloading(true);
+  const handleDeleteBloque = async (bloqueId: number) => {
+    if (!semestre || !token) return;
+    if (!confirm("¿Eliminar este bloque?")) return;
     try {
-      const res = await fetch(
-        `${API}/api/horario/pdf/docente/${docente.id}?semestre_id=${semestre.id}`,
-        { headers: { Authorization: `Bearer ${session.user.access_token}` } }
-      );
-      if (!res.ok) throw new Error(`Error ${res.status}`);
-      const blob = await res.blob();
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = `mi_horario_${semestre.codigo}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(link.href);
-    } catch {
-      setError("Error al descargar el PDF.");
-    } finally {
-      setDownloading(false);
+      const res = await fetch(`${API}/api/horario/eliminar-bloque/${bloqueId}?semestre_id=${semestre.id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) fetchData(true);
+      else alert("Error al eliminar.");
+    } catch (e) {
+      console.error(e);
     }
   };
 
-  // ── Estados de carga ─────────────────────────────────────────────────────────
-  if (status === "loading" || loading) {
-    return (
-      <div className="flex items-center justify-center h-64 gap-3 text-muted-foreground">
-        <Loader2 className="h-6 w-6 animate-spin" />
-        <span>Cargando horario...</span>
+  // Render Helpers
+  const renderBanner = () => {
+    if (!turno) return (
+      <div className="bg-slate-100 text-slate-600 p-4 rounded-xl border border-slate-200 flex items-center gap-3">
+        <Loader2 className="h-5 w-5 animate-spin" />
+        <p className="font-medium">La selección de horarios aún no ha iniciado. Espera a que Secretaría comience el proceso.</p>
       </div>
     );
-  }
-
-  if (error) {
-    return (
-      <div className="space-y-4">
-        <h1 className="text-2xl font-bold">Mi Horario</h1>
-        <div className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-3">
-          {error}
+    
+    if (turno.estado === "PENDIENTE") {
+      const inicio = new Date(turno.hora_inicio);
+      const diffStr = inicio > now ? `${Math.ceil((inicio.getTime() - now.getTime()) / 60000)} min` : "Pronto";
+      return (
+        <div className="bg-blue-50 text-blue-800 p-4 rounded-xl border border-blue-200 flex items-center gap-3 shadow-sm">
+          <Clock className="h-5 w-5" />
+          <p className="font-medium">Tu turno está PENDIENTE. Iniciará en aproximadamente <strong>{diffStr}</strong> ({inicio.toLocaleTimeString()}).</p>
         </div>
-      </div>
-    );
-  }
-
-  // Horario no publicado
-  if (!semestre || semestre.estado !== "publicado") {
-    return (
-      <div className="space-y-4">
-        <h1 className="text-2xl font-bold">Mi Horario</h1>
-        <Card className="border-yellow-200">
-          <CardContent className="py-14 flex flex-col items-center gap-4 text-center">
-            <Lock className="h-14 w-14 text-yellow-400" />
+      );
+    }
+    
+    if (turno.estado === "EN_CURSO") {
+      const fin = new Date(turno.hora_fin);
+      const diff = Math.max(0, fin.getTime() - now.getTime());
+      const m = Math.floor(diff / 60000).toString().padStart(2, '0');
+      const s = Math.floor((diff % 60000) / 1000).toString().padStart(2, '0');
+      return (
+        <div className="bg-green-500 text-white p-4 rounded-xl border border-green-600 flex items-center justify-between shadow-md">
+          <div className="flex items-center gap-3">
+            <CheckCircle2 className="h-6 w-6 animate-pulse" />
             <div>
-              <h2 className="text-lg font-semibold text-gray-700">Horario no disponible</h2>
-              <p className="text-sm text-muted-foreground mt-1 max-w-sm">
-                El Director de Escuela aún no ha publicado el horario
-                {semestre ? ` del semestre ${semestre.codigo}` : ""}.
-                Vuelve a verificar cuando sea publicado.
-              </p>
+              <p className="font-bold text-lg">¡ES TU TURNO!</p>
+              <p className="text-sm opacity-90">Selecciona un curso de la izquierda y haz clic en la grilla para agendarlo.</p>
             </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+          </div>
+          <div className="text-3xl font-mono font-bold tracking-wider">{m}:{s}</div>
+        </div>
+      );
+    }
 
-  // Sin bloques asignados
-  if (bloques.length === 0) {
     return (
-      <div className="space-y-4">
-        <h1 className="text-2xl font-bold">Mi Horario</h1>
-        <Card>
-          <CardContent className="py-14 flex flex-col items-center gap-4 text-center">
-            <Calendar className="h-14 w-14 text-gray-300" />
-            <p className="text-sm text-muted-foreground">
-              No tienes clases asignadas en el semestre {semestre.codigo}.
-            </p>
-          </CardContent>
-        </Card>
+      <div className="bg-slate-50 text-slate-600 p-4 rounded-xl border border-slate-200 flex items-center gap-3">
+        <Lock className="h-5 w-5" />
+        <p className="font-medium">Tu turno ha concluido ({turno.estado}). Ya no puedes modificar la grilla.</p>
       </div>
     );
-  }
+  };
 
-  const grid = buildGrid(bloques);
+  const getBloquesEnCelda = (dia: string, hora: number) => {
+    return ocupacion.filter(o => {
+      const hIni = parseInt(o.hora_inicio.split(":")[0]);
+      const hFin = parseInt(o.hora_fin.split(":")[0]);
+      return o.dia === dia && hora >= hIni && hora < hFin;
+    });
+  };
+
+  const checkConflict = (dia: string, hora: number, sc: ComponenteCarga): { hasConflict: boolean, reason: string } => {
+    const startH = hora;
+    const endH = hora + sc.duracion_bloque;
+    
+    if (endH > 22) return { hasConflict: true, reason: "Fuera de horario" };
+
+    const overlapping = ocupacion.filter(o => {
+      const oIni = parseInt(o.hora_inicio.split(":")[0]);
+      const oFin = parseInt(o.hora_fin.split(":")[0]);
+      return o.dia === dia && !(endH <= oIni || startH >= oFin);
+    });
+
+    for (const b of overlapping) {
+      if (b.docente_id === docenteId) return { hasConflict: true, reason: "Cruce contigo mismo" };
+      
+      if (b.ciclo === sc.ciclo) {
+        if (!(b.tipo_componente === "L" && sc.tipo_componente === "L")) {
+          return { hasConflict: true, reason: `Cruce con C-${b.ciclo} (${b.tipo_componente})` };
+        }
+      }
+    }
+    return { hasConflict: false, reason: "" };
+  };
+
+  if (loading) return <div className="p-8 text-center"><Loader2 className="h-8 w-8 animate-spin mx-auto text-blue-500" /></div>;
+  if (semestre?.estado === "publicado") return <div className="p-8"><AlertTriangle className="mr-2 inline"/>El horario ya fue publicado. Esta vista interactiva es solo durante la generación.</div>;
 
   return (
-    <div className="space-y-6">
-      {/* Encabezado */}
-      <div className="flex items-start justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-headline-lg text-foreground">Mi Horario</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            {docente?.nombre_completo} · Semestre {semestre.codigo}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Badge variant="outline" className="text-green-700 border-green-300 bg-green-50">
-            Publicado
-          </Badge>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleDescargarPdf}
-            disabled={downloading}
-            className="flex items-center gap-1.5"
-          >
-            {downloading
-              ? <Loader2 className="h-4 w-4 animate-spin" />
-              : <Download className="h-4 w-4" />}
-            Descargar PDF
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleDescargarExcel}
-            disabled={downloadingXlsx}
-            className="flex items-center gap-1.5 text-green-700 border-green-300 hover:bg-green-50"
-          >
-            {downloadingXlsx
-              ? <Loader2 className="h-4 w-4 animate-spin" />
-              : <Download className="h-4 w-4" />}
-            Descargar Excel
-          </Button>
-        </div>
+    <div className="p-6 max-w-[1600px] mx-auto space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-800">Selección de Horarios</h1>
+        <p className="text-slate-500 text-sm">Semestre {semestre?.codigo}</p>
       </div>
 
-      {/* Grilla del horario */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Calendar className="h-4 w-4 text-blue-600" />
-            Horario semanal — Semestre {semestre.codigo}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="overflow-x-auto p-0">
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="bg-blue-50">
-                <th className="border border-gray-200 px-2 py-2.5 text-xs font-semibold text-gray-500 w-14 text-center">
-                  Hora
-                </th>
-                {DIAS.map(d => (
-                  <th
-                    key={d}
-                    className="border border-gray-200 px-2 py-2.5 text-xs font-semibold text-blue-800 min-w-[140px] text-center"
+      {renderBanner()}
+
+      <div className="flex flex-col lg:flex-row gap-6 items-start">
+        
+        {/* SIDEBAR: Carga Asignada (25%) */}
+        <div className="w-full lg:w-1/4 space-y-4">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+            <h2 className="font-semibold text-slate-800 border-b pb-2 mb-4 flex items-center gap-2">
+              Mi Carga Pendiente
+            </h2>
+            
+            <div className="space-y-3">
+              {carga.length === 0 ? (
+                <p className="text-sm text-slate-500 text-center py-4">No tienes carga asignada.</p>
+              ) : carga.map(c => {
+                const isSelected = selectedComponent?.componente_id === c.componente_id;
+                const isComplete = c.horas_pendientes === 0;
+                
+                return (
+                  <div 
+                    key={c.componente_id}
+                    onClick={() => !isComplete && turno?.estado === "EN_CURSO" && setSelectedComponent(c)}
+                    className={`
+                      p-3 rounded-lg border transition-all relative overflow-hidden
+                      ${isComplete ? 'bg-slate-50 border-slate-200 opacity-60 cursor-not-allowed' : 'cursor-pointer'}
+                      ${isSelected && !isComplete ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200 shadow-sm' : ''}
+                      ${!isSelected && !isComplete && turno?.estado === "EN_CURSO" ? 'hover:border-blue-300 hover:bg-slate-50 bg-white border-slate-200 shadow-sm' : ''}
+                      ${!isSelected && !isComplete && turno?.estado !== "EN_CURSO" ? 'bg-white border-slate-200 opacity-70' : ''}
+                    `}
                   >
-                    {DIAS_LABELS[d]}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {TODAS_HORAS.map(hora => (
-                <tr key={hora}>
-                  <td className="border border-gray-200 px-1 py-0 text-[11px] text-gray-400 text-center bg-gray-50 font-mono whitespace-nowrap h-10">
-                    {hora}:00
-                  </td>
-                  {DIAS.map(dia => {
-                    const cell = grid[dia]?.[hora];
-                    if (!cell || cell.kind === "spanned") return null;
-                    if (cell.kind === "empty") {
-                      return <td key={dia} className="border border-gray-200 h-10" />;
-                    }
-                    const b = cell.bloques[0];
-                    const style = courseStyle(b.componente.seccion.curso.id);
-                    return (
-                      <td
-                        key={dia}
-                        rowSpan={cell.span}
-                        className="border border-gray-200 p-1.5 align-top"
-                        style={style}
-                      >
-                        <div className="flex flex-col gap-0.5 h-full">
-                          <div className="flex items-start gap-1.5">
-                            <span
-                              className={`text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0 ${TIPO_BADGES[b.componente.tipo] ?? "bg-gray-200"}`}
-                            >
-                              {b.componente.tipo}
-                            </span>
-                            <span className="text-xs font-semibold leading-tight line-clamp-2">
-                              {b.componente.seccion.curso.nombre}
-                            </span>
-                          </div>
-                          <p className="text-[10px] text-gray-600 pl-0.5">
-                            {b.aula.codigo} · Sec.{b.componente.seccion.letra}
-                          </p>
-                        </div>
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </CardContent>
-      </Card>
-
-      {/* Leyenda */}
-      <div className="flex items-center gap-4 text-xs text-muted-foreground">
-        {[
-          { tipo: "T", label: "Teoría",    cls: TIPO_BADGES["T"] },
-          { tipo: "P", label: "Práctica",  cls: TIPO_BADGES["P"] },
-          { tipo: "L", label: "Laboratorio", cls: TIPO_BADGES["L"] },
-        ].map(({ tipo, label, cls }) => (
-          <div key={tipo} className="flex items-center gap-1.5">
-            <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${cls}`}>{tipo}</span>
-            <span>{label}</span>
+                    <div className="flex justify-between items-start mb-1">
+                      <span className="font-medium text-sm leading-tight pr-2">{c.curso_nombre} ({c.seccion})</span>
+                      <Badge className={`text-[10px] px-1 ${TIPO_BADGES[c.tipo_componente] || 'bg-gray-100 text-gray-800'}`}>
+                        {c.tipo_componente}
+                      </Badge>
+                    </div>
+                    
+                    <div className="flex items-center justify-between mt-3 text-xs">
+                      <span className="text-slate-500">
+                        {c.horas_ubicadas} / {c.horas_totales} hrs
+                      </span>
+                      {isComplete ? (
+                        <span className="text-green-600 font-semibold flex items-center gap-1"><CheckCircle2 className="h-3 w-3"/> Listo</span>
+                      ) : (
+                        <span className="text-blue-600 font-semibold">Faltan {c.horas_pendientes} hrs</span>
+                      )}
+                    </div>
+                    
+                    {/* Barra de progreso visual */}
+                    <div className="w-full bg-slate-200 h-1.5 mt-2 rounded-full overflow-hidden">
+                      <div 
+                        className="bg-blue-500 h-full transition-all" 
+                        style={{ width: `${(c.horas_ubicadas / c.horas_totales) * 100}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        ))}
+        </div>
+
+        {/* GRILLA (75%) */}
+        <div className="w-full lg:w-3/4">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-sm">
+                <thead>
+                  <tr className="bg-slate-50">
+                    <th className="border border-slate-200 px-2 py-3 text-xs font-semibold text-slate-500 w-16 text-center">Hora</th>
+                    {DIAS.map(d => (
+                      <th key={d} className="border border-slate-200 px-2 py-3 text-xs font-semibold text-slate-700 min-w-[120px] text-center">{d}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {TODAS_HORAS.map(hora => (
+                    <tr key={hora}>
+                      <td className="border border-slate-200 px-1 py-2 text-[11px] text-slate-400 text-center bg-slate-50 font-mono">
+                        {hora}:00
+                      </td>
+                      {DIAS.map(dia => {
+                        const cellBloques = getBloquesEnCelda(dia, hora);
+                        
+                        // Si hay un bloque que empieza justo en esta hora
+                        const mainBlock = cellBloques.find(b => parseInt(b.hora_inicio.split(":")[0]) === hora);
+                        
+                        // Si la celda está en medio de un bloque largo (span)
+                        const isSpanned = cellBloques.some(b => parseInt(b.hora_inicio.split(":")[0]) < hora);
+                        
+                        if (isSpanned && !mainBlock) return null; // Será absorbido por el rowSpan del bloque de arriba
+
+                        if (mainBlock) {
+                          const duration = parseInt(mainBlock.hora_fin.split(":")[0]) - parseInt(mainBlock.hora_inicio.split(":")[0]);
+                          const isMine = mainBlock.docente_id === docenteId;
+                          
+                          if (isMine) {
+                            return (
+                              <td key={dia} rowSpan={duration} className="border border-slate-200 p-1 align-top bg-blue-50">
+                                <div className="h-full border border-blue-200 bg-white rounded flex flex-col p-2 relative shadow-sm group">
+                                  <div className="flex justify-between items-start">
+                                    <Badge className={`text-[10px] px-1 ${TIPO_BADGES[mainBlock.tipo_componente] || 'bg-gray-100 text-gray-800'}`}>
+                                      {mainBlock.tipo_componente}
+                                    </Badge>
+                                    {turno?.estado === "EN_CURSO" && (
+                                      <button 
+                                        onClick={() => handleDeleteBloque(mainBlock.id)}
+                                        className="text-red-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                                      >
+                                        <XCircle className="h-4 w-4" />
+                                      </button>
+                                    )}
+                                  </div>
+                                  <span className="text-xs font-semibold mt-1">C-{mainBlock.ciclo}</span>
+                                  <span className="text-[10px] text-slate-500 mt-auto">Aula ID: {mainBlock.aula_id}</span>
+                                </div>
+                              </td>
+                            );
+                          } else {
+                            return (
+                              <td key={dia} rowSpan={duration} className="border border-slate-200 p-1 align-top bg-slate-100/50">
+                                <div className="h-full border border-slate-200 bg-slate-100 rounded flex flex-col p-2 opacity-60">
+                                  <Lock className="h-4 w-4 text-slate-400 mb-1" />
+                                  <span className="text-xs font-medium text-slate-500">Ocupado</span>
+                                </div>
+                              </td>
+                            );
+                          }
+                        }
+
+                        // Empty cell
+                        let conflictMsg = "";
+                        let isSelectable = turno?.estado === "EN_CURSO" && !!selectedComponent;
+                        
+                        if (isSelectable && selectedComponent) {
+                           const conflict = checkConflict(dia, hora, selectedComponent);
+                           if (conflict.hasConflict) {
+                               isSelectable = false;
+                               conflictMsg = conflict.reason;
+                           }
+                        }
+                        
+                        return (
+                          <td 
+                            key={dia} 
+                            onClick={() => isSelectable ? handleCellClick(dia, hora) : undefined}
+                            className={`
+                              border border-slate-200 h-14 p-1 transition-colors relative
+                              ${isSelectable ? 'hover:bg-blue-50 cursor-pointer group' : ''}
+                              ${conflictMsg ? 'bg-red-50/40 cursor-not-allowed group/error' : ''}
+                            `}
+                          >
+                            {isSelectable && (
+                              <div className="w-full h-full flex items-center justify-center opacity-0 group-hover:opacity-100">
+                                <span className="text-[10px] text-blue-500 font-medium">+ Asignar</span>
+                              </div>
+                            )}
+                            {conflictMsg && (
+                              <div className="w-full h-full flex items-center justify-center opacity-0 group-hover/error:opacity-100">
+                                <span className="text-[9px] text-red-500 font-semibold text-center leading-tight px-1">{conflictMsg}</span>
+                              </div>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
       </div>
+
+      {/* MODAL DE AULA */}
+      <Dialog open={modalOpen} onOpenChange={setModalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Asignar Aula</DialogTitle>
+            <DialogDescription>
+              Selecciona el aula para <strong>{selectedComponent?.curso_nombre}</strong> el <strong>{cellClicked?.dia}</strong> a las <strong>{cellClicked?.hora}:00</strong>.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="py-4">
+            <label className="text-sm font-medium mb-2 block">Aula Disponible:</label>
+            <select
+              className="w-full border border-slate-300 rounded-md p-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              value={selectedAula}
+              onChange={(e) => setSelectedAula(e.target.value)}
+            >
+              <option value="">-- Seleccionar --</option>
+              {aulas
+                .filter(a => a.tipo === selectedComponent?.tipo_aula_requerida)
+                .map(a => (
+                  <option key={a.id} value={a.id}>{a.codigo} (Cap: {a.capacidad})</option>
+                ))}
+            </select>
+            <p className="text-xs text-slate-500 mt-2">
+              Solo se muestran aulas compatibles con este componente ({selectedComponent?.tipo_aula_requerida}).
+              El Juez de Horarios verificará además que no haya cruces físicos.
+            </p>
+            {saveError && (
+              <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-md flex items-start gap-2">
+                <AlertTriangle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
+                <p className="text-sm text-red-700 font-medium">{saveError}</p>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setModalOpen(false)}>Cancelar</Button>
+            <Button disabled={!selectedAula || isSaving} onClick={handleSaveBloque} className="bg-blue-600 hover:bg-blue-700">
+              {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Guardar Bloque"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

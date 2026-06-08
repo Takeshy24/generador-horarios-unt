@@ -7,6 +7,8 @@ import { Progress } from "@/components/ui/progress";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
+import { EstadoDeclaracionBadge } from "@/components/declaracion-carga/EstadoDeclaracionBadge";
+import type { DeclaracionResumen, EstadoDeclaracion } from "@/types/declaracion-carga";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -27,6 +29,19 @@ async function getResumenCargas(token: string, semestreId: number): Promise<Doce
   try {
     const res = await fetch(
       `${API}/api/asignaciones/resumen-cargas?semestre_id=${semestreId}`,
+      { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }
+    );
+    if (!res.ok) return [];
+    return res.json();
+  } catch {
+    return [];
+  }
+}
+
+async function getResumenDeclaraciones(token: string, semestreId: number): Promise<DeclaracionResumen[]> {
+  try {
+    const res = await fetch(
+      `${API}/api/declaracion-carga/departamento/resumen?semestre_id=${semestreId}`,
       { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }
     );
     if (!res.ok) return [];
@@ -103,7 +118,15 @@ export default async function ResumenCargasPage() {
   if (!session) redirect("/login");
 
   const semestreId = await getSemestreId(session.user.access_token);
-  const docentes = await getResumenCargas(session.user.access_token, semestreId);
+  const [docentes, declaraciones] = await Promise.all([
+    getResumenCargas(session.user.access_token, semestreId),
+    getResumenDeclaraciones(session.user.access_token, semestreId),
+  ]);
+
+  const estadoByNombre: Record<string, EstadoDeclaracion | null> = {};
+  for (const d of declaraciones) {
+    if (d.docente_nombre) estadoByNombre[d.docente_nombre] = d.estado;
+  }
 
   const nombrados = docentes.filter(d => d.tipo === "nombrado");
   const contratados = docentes.filter(d => d.tipo === "contratado");
@@ -162,15 +185,15 @@ export default async function ResumenCargasPage() {
       </div>
 
       {/* Tabla nombrados */}
-      <TablaDocentes titulo="Docentes Nombrados" docentes={nombrados} />
+      <TablaDocentes titulo="Docentes Nombrados" docentes={nombrados} estadoByNombre={estadoByNombre} />
 
       {/* Tabla contratados */}
-      <TablaDocentes titulo="Docentes Contratados" docentes={contratados} />
+      <TablaDocentes titulo="Docentes Contratados" docentes={contratados} estadoByNombre={estadoByNombre} />
     </div>
   );
 }
 
-function TablaDocentes({ titulo, docentes }: { titulo: string; docentes: DocenteCarga[] }) {
+function TablaDocentes({ titulo, docentes, estadoByNombre }: { titulo: string; docentes: DocenteCarga[]; estadoByNombre: Record<string, EstadoDeclaracion | null> }) {
   if (!docentes.length) return null;
   return (
     <Card>
@@ -187,39 +210,50 @@ function TablaDocentes({ titulo, docentes }: { titulo: string; docentes: Docente
               <TableHead>Nombre</TableHead>
               <TableHead>Régimen</TableHead>
               <TableHead className="text-center">Antigüedad</TableHead>
-              <TableHead>Carga horaria</TableHead>
+              <TableHead>Carga lectiva</TableHead>
               <TableHead className="text-center">Disponib.</TableHead>
               <TableHead className="text-center">Estado</TableHead>
+              <TableHead className="text-center">Declaración</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {docentes.map(d => (
-              <TableRow key={d.docente_id}>
-                <TableCell>
-                  <div>
-                    <p className="font-medium text-sm">{d.nombre}</p>
-                    {d.categoria && (
-                      <p className="text-xs text-muted-foreground capitalize">{d.categoria}</p>
+            {docentes.map(d => {
+              const estadoDecl = estadoByNombre[d.nombre] ?? null;
+              return (
+                <TableRow key={d.docente_id}>
+                  <TableCell>
+                    <div>
+                      <p className="font-medium text-sm">{d.nombre}</p>
+                      {d.categoria && (
+                        <p className="text-xs text-muted-foreground capitalize">{d.categoria}</p>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className="text-xs">{d.regimen}</Badge>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <span className="text-sm">{d.antiguedad_anos} años</span>
+                  </TableCell>
+                  <TableCell>
+                    <BarraCarga asignadas={d.horas_asignadas} tope={d.tope_horas} />
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <span className="text-sm font-mono">{d.horas_disponibles}h</span>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <EstadoBadge estado={d.estado} />
+                  </TableCell>
+                  <TableCell className="text-center">
+                    {estadoDecl ? (
+                      <EstadoDeclaracionBadge estado={estadoDecl} />
+                    ) : (
+                      <span className="text-xs text-muted-foreground">—</span>
                     )}
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <Badge variant="outline" className="text-xs">{d.regimen}</Badge>
-                </TableCell>
-                <TableCell className="text-center">
-                  <span className="text-sm">{d.antiguedad_anos} años</span>
-                </TableCell>
-                <TableCell>
-                  <BarraCarga asignadas={d.horas_asignadas} tope={d.tope_horas} />
-                </TableCell>
-                <TableCell className="text-center">
-                  <span className="text-sm font-mono">{d.horas_disponibles}h</span>
-                </TableCell>
-                <TableCell className="text-center">
-                  <EstadoBadge estado={d.estado} />
-                </TableCell>
-              </TableRow>
-            ))}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </CardContent>

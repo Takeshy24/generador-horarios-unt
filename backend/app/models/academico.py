@@ -12,6 +12,8 @@ from app.models.enums import (
 if TYPE_CHECKING:
     from app.models.institucional import Escuela
     from app.models.docente import Docente
+    from app.models.carga_horaria import DeclaracionCargaHoraria
+    from app.models.turnos import TurnoDocente, DeclaracionJurada
 
 
 # Tabla puente semestre <-> aulas
@@ -74,6 +76,9 @@ class Semestre(Base):
     )
     bloques: Mapped[List["HorarioBloque"]] = relationship(back_populates="semestre")
     reservas_recuperacion: Mapped[List["ReservaRecuperacion"]] = relationship(back_populates="semestre")
+    declaraciones_carga: Mapped[List["DeclaracionCargaHoraria"]] = relationship(back_populates="semestre")
+    turnos: Mapped[List["TurnoDocente"]] = relationship(back_populates="semestre")
+    declaraciones_juradas: Mapped[List["DeclaracionJurada"]] = relationship(back_populates="semestre")
 
 
 class Seccion(Base):
