@@ -8,7 +8,7 @@ import {
   Home, Users, BookOpen, Building2, Calendar,
   ClipboardList, BarChart2, Clock, Star, LogOut,
   GraduationCap, Settings, Info, ChevronLeft, ChevronRight,
-  BookMarked, FileText, ClipboardCheck,
+  BookMarked, FileText, ClipboardCheck, Eye,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -47,6 +47,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
   secretaria: [
     { label: "Centro de Comando", href: "/secretaria", icon: <Calendar className="h-4 w-4" /> },
     { label: "Asignación de Carga", href: "/secretaria/asignaciones", icon: <ClipboardList className="h-4 w-4" /> },
+    { label: "Vista Global", href: "/secretaria/vista-global", icon: <Eye className="h-4 w-4" /> },
   ],
 };
 

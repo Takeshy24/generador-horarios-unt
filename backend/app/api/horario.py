@@ -33,7 +33,8 @@ from app.models import (
 )
 from app.models.academico import Seccion, Curso
 from app.models.enums import RoleEnum, DiaEnum, EstadoSemestreEnum, EstadoTurnoEnum
-from app.motor.orquestador import ejecutar_generacion, cargar_datos_para_prevalidacion
+from app.motor.orquestador import ejecutar_generacion, cargar_datos_para_prevalidacion, _cargar_datos
+from app.motor.generador import generar
 from app.motor.pre_validador import pre_validar
 from app.motor.restricciones import verificar_todas, Violacion
 from app.motor.tipos import (
@@ -946,6 +947,96 @@ async def list_aulas_all(
     ]
 
 
+# ── POST /api/horario/auto-completar ─────────────────────────────────────────
+
+@router.post("/auto-completar")
+async def auto_completar_horario(
+    semestre_id: int = Query(...),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Completa automáticamente los horarios faltantes sin borrar los ya existentes.
+    - Carga los bloques ya persistidos como estado inicial del motor.
+    - El motor solo asigna horas que aún faltan por componente.
+    - Al terminar, marca todos los turnos del semestre como FINALIZADO.
+    Acceso: secretaria, admin, director_escuela.
+    """
+    if user.role not in (RoleEnum.secretaria, RoleEnum.admin, RoleEnum.director_escuela):
+        raise HTTPException(status_code=403, detail="No autorizado")
+
+    sem_res = await db.execute(select(Semestre).where(Semestre.id == semestre_id))
+    semestre = sem_res.scalar_one_or_none()
+    if not semestre:
+        raise HTTPException(status_code=404, detail="Semestre no encontrado")
+
+    # Cargar bloques ya existentes y convertirlos a SlotAsignado
+    bloques_res = await db.execute(
+        select(HorarioBloque).where(HorarioBloque.semestre_id == semestre_id)
+    )
+    bloques_existentes = bloques_res.scalars().all()
+
+    estado_inicial = [
+        SlotAsignado(
+            componente_id=b.componente_id,
+            dia=b.dia.value,
+            hora_inicio=b.hora_inicio,
+            hora_fin=b.hora_fin,
+            aula_id=b.aula_id,
+        )
+        for b in bloques_existentes
+    ]
+    ids_existentes = {
+        (b.componente_id, b.dia.value, b.hora_inicio, b.hora_fin, b.aula_id)
+        for b in bloques_existentes
+    }
+
+    componentes, docentes, aulas, _ = await _cargar_datos(db, semestre_id)
+
+    resultado = generar(
+        componentes,
+        docentes,
+        aulas,
+        plantilla=None,
+        estado_inicial=estado_inicial,
+    )
+
+    # Persistir solo bloques NUEVOS (los que no estaban antes)
+    nuevos_bloques = 0
+    for slot in resultado.asignaciones:
+        key = (slot.componente_id, slot.dia, slot.hora_inicio, slot.hora_fin, slot.aula_id)
+        if key not in ids_existentes:
+            db.add(HorarioBloque(
+                semestre_id=semestre_id,
+                componente_id=slot.componente_id,
+                dia=DiaEnum(slot.dia),
+                hora_inicio=slot.hora_inicio,
+                hora_fin=slot.hora_fin,
+                aula_id=slot.aula_id,
+            ))
+            nuevos_bloques += 1
+
+    # Marcar todos los turnos del semestre como FINALIZADO
+    await db.execute(
+        update(TurnoDocente)
+        .where(TurnoDocente.semestre_id == semestre_id)
+        .values(estado=EstadoTurnoEnum.finalizado)
+    )
+
+    await db.commit()
+
+    return {
+        "ok": True,
+        "bloques_previos": len(bloques_existentes),
+        "bloques_nuevos": nuevos_bloques,
+        "componentes_colocados": resultado.componentes_colocados,
+        "total_componentes": resultado.total_componentes,
+        "porcentaje": resultado.porcentaje_colocado,
+        "infactibles": len(resultado.infactibles),
+        "tiempo_segundos": resultado.tiempo_segundos,
+    }
+
+
 # ── POST /api/horario/publicar ────────────────────────────────────────────────
 
 @router.post("/publicar")
@@ -1080,6 +1171,7 @@ async def mi_carga_bidding(
             for b in bloques
             if b.componente_id == comp.id
         )
+        tipo_aula_req = (cur.tipo_lab_requerido or "lab_computo") if comp.tipo.value == "L" else "comun"
         carga.append({
             "componente_id": comp.id,
             "curso_nombre": cur.nombre,
@@ -1089,7 +1181,8 @@ async def mi_carga_bidding(
             "horas_ubicadas": horas_ubicadas,
             "horas_pendientes": max(0, comp.horas_semanales - horas_ubicadas),
             "duracion_bloque": min(comp.horas_semanales, 2) if (comp.horas_semanales - horas_ubicadas) >= 2 else 1,
-            "ciclo": cur.ciclo
+            "ciclo": cur.ciclo,
+            "tipo_aula_requerida": tipo_aula_req,
         })
 
     return carga
@@ -1176,44 +1269,61 @@ async def guardar_bloque_bidding(
     if horas_actuales + duracion_intento > comp.horas_semanales:
         return {"valido": False, "mensaje": f"Supera las horas del componente (Permitidas: {comp.horas_semanales}, Ya asignadas: {horas_actuales}, Intento: {duracion_intento})"}
 
-    # 5. Cargar estado del semestre para el Juez
-    state = await cargar_datos_para_prevalidacion(db, req.semestre_id)
-    
+    # 5. Cargar datos del motor para el Juez de Horarios
+    componentes_list, docentes_list, aulas_list = await cargar_datos_para_prevalidacion(db, req.semestre_id)
+    aulas_map = {a.id: a for a in aulas_list}
+    aula_domain = aulas_map.get(req.aula_id)
+    if not aula_domain:
+        raise HTTPException(status_code=404, detail="Aula no encontrada o no disponible para este semestre")
+
+    componentes_map = {c.id: c for c in componentes_list}
+    docentes_map = {d.id: d for d in docentes_list}
+
+    tipo_aula_req = (cur.tipo_lab_requerido or "lab_computo") if comp.tipo.value == "L" else "comun"
     comp_domain = ComponenteDomain(
         id=comp.id,
-        curso_id=cur.id,
-        ciclo=cur.ciclo,
-        tipo=comp.tipo.value,
         seccion_id=sec.id,
+        curso_id=cur.id,
+        curso_nombre=cur.nombre,
+        ciclo=cur.ciclo,
+        tipo_componente=comp.tipo.value,
         docente_id=comp.docente_id,
-        horas_semanales=comp.horas_semanales,
-        curso_nombre=cur.nombre
+        horas_semanales=duracion_intento,
+        num_alumnos=sec.num_alumnos,
+        tipo_aula_requerido=tipo_aula_req,
+        seccion_letra=sec.letra,
+        curso_codigo=cur.codigo,
     )
 
-    aula_domain = state.aulas.get(req.aula_id)
-    if not aula_domain:
-        raise HTTPException(status_code=404, detail="Aula no encontrada")
+    bloques_sem = (await db.execute(
+        select(HorarioBloque).where(HorarioBloque.semestre_id == req.semestre_id)
+    )).scalars().all()
+    estado_slots = [
+        SlotAsignado(
+            componente_id=b.componente_id,
+            dia=b.dia.value,
+            hora_inicio=b.hora_inicio,
+            hora_fin=b.hora_fin,
+            aula_id=b.aula_id,
+        )
+        for b in bloques_sem
+    ]
 
-    nuevo_slot = SlotAsignado(
-        dia=dia_enum,
-        hora_inicio=h_inicio,
-        hora_fin=h_fin,
-        aula=aula_domain,
-        bloque_id=-1 # Temporal
-    )
-
-    # 6. Juez de Movimiento (verificar_todas)
+    # 6. Juez de Movimiento (verificar_todas con firma correcta)
+    docente_domain = docentes_map.get(comp.docente_id)
     violaciones = verificar_todas(
-        comp=comp_domain,
-        slot=nuevo_slot,
-        state=state,
-        componente_ignorado_id=None
+        comp_domain,
+        req.dia,
+        h_inicio.hour,
+        aula_domain,
+        estado_slots,
+        docente_domain,
+        componentes_map,
     )
 
     if violaciones:
-        # Encontramos la más grave
-        main_v = max(violaciones, key=lambda x: x.gravedad.value)
-        return {"valido": False, "mensaje": f"{main_v.restriccion.name}: {main_v.detalle}"}
+        main_v = violaciones[0]
+        return {"valido": False, "mensaje": f"{main_v.restriccion}: {main_v.mensaje}"}
 
     # 7. Si pasa, lo guardamos!
     nuevo_bloque = HorarioBloque(

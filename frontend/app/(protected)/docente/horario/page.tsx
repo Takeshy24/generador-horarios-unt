@@ -20,7 +20,7 @@ const TIPO_BADGES: Record<string, string> = { T: "bg-blue-100 text-blue-800", P:
 
 type SemestreInfo = { id: number; codigo: string; estado: string };
 type TurnoInfo = { id: number; hora_inicio: string; hora_fin: string; estado: string };
-type ComponenteCarga = { componente_id: number; curso_nombre: string; seccion: string; tipo_componente: string; horas_totales: number; horas_ubicadas: number; horas_pendientes: number; duracion_bloque: number; ciclo: number; };
+type ComponenteCarga = { componente_id: number; curso_nombre: string; seccion: string; tipo_componente: string; horas_totales: number; horas_ubicadas: number; horas_pendientes: number; duracion_bloque: number; ciclo: number; tipo_aula_requerida: string; };
 type Ocupacion = { id: number; dia: string; hora_inicio: string; hora_fin: string; aula_id: number; tipo_componente: string; ciclo: number; docente_id: number; };
 type Aula = { id: number; codigo: string; tipo: string; capacidad: number; };
 
@@ -439,18 +439,21 @@ export default function MiHorarioBiddingPage() {
           
           <div className="py-4">
             <label className="text-sm font-medium mb-2 block">Aula Disponible:</label>
-            <select 
+            <select
               className="w-full border border-slate-300 rounded-md p-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               value={selectedAula}
               onChange={(e) => setSelectedAula(e.target.value)}
             >
               <option value="">-- Seleccionar --</option>
-              {aulas.map(a => (
-                <option key={a.id} value={a.id}>{a.tipo} - {a.codigo} (Capacidad: {a.capacidad})</option>
-              ))}
+              {aulas
+                .filter(a => a.tipo === selectedComponent?.tipo_aula_requerida)
+                .map(a => (
+                  <option key={a.id} value={a.id}>{a.codigo} (Cap: {a.capacidad})</option>
+                ))}
             </select>
             <p className="text-xs text-slate-500 mt-2">
-              El Juez de Horarios verificará que el aula no tenga cruces físicos antes de guardar.
+              Solo se muestran aulas compatibles con este componente ({selectedComponent?.tipo_aula_requerida}).
+              El Juez de Horarios verificará además que no haya cruces físicos.
             </p>
             {saveError && (
               <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-md flex items-start gap-2">

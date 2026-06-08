@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
-import { Calendar, Users, Settings, AlertTriangle, RefreshCcw, SkipForward, Play } from "lucide-react";
+import { Calendar, Users, Settings, AlertTriangle, RefreshCcw, SkipForward, Play, Wand2, CheckCircle2, Eye } from "lucide-react";
+import Link from "next/link";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -47,8 +48,11 @@ export default function SecretariaDashboard() {
   const [isLoading, setIsLoading] = useState(true);
   
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [showAutoCompletarDialog, setShowAutoCompletarDialog] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isForcing, setIsForcing] = useState(false);
+  const [isAutoCompleting, setIsAutoCompleting] = useState(false);
+  const [autoCompletarResult, setAutoCompletarResult] = useState<{bloques_nuevos: number; porcentaje: number; infactibles: number} | null>(null);
   
   const [now, setNow] = useState(new Date());
 
@@ -134,6 +138,32 @@ export default function SecretariaDashboard() {
       console.error(err);
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleAutoCompletar = async () => {
+    if (!semestre || !token) return;
+    setIsAutoCompleting(true);
+    setAutoCompletarResult(null);
+    try {
+      const res = await fetch(`${API}/api/horario/auto-completar?semestre_id=${semestre.id}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        setAutoCompletarResult({ bloques_nuevos: data.bloques_nuevos, porcentaje: data.porcentaje, infactibles: data.infactibles });
+        fetchData();
+      } else {
+        alert("Error al auto-completar: " + (data.detail || "Error desconocido"));
+        setShowAutoCompletarDialog(false);
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Error de red al auto-completar.");
+      setShowAutoCompletarDialog(false);
+    } finally {
+      setIsAutoCompleting(false);
     }
   };
 
@@ -270,9 +300,19 @@ export default function SecretariaDashboard() {
                 Esto generará la cola de espera de 15 minutos por docente basada en la jerarquía (Nombrados &gt; Contratados, Categoría). Todos los turnos anteriores serán eliminados.
               </p>
             </div>
-            <Button size="lg" onClick={() => setShowConfirmDialog(true)} className="bg-blue-600 hover:bg-blue-700 text-white shadow-md flex-shrink-0 gap-2">
-              <Play className="h-4 w-4" /> Iniciar Proceso
-            </Button>
+            <div className="flex flex-col sm:flex-row gap-3 flex-shrink-0">
+              <Button size="lg" onClick={() => setShowConfirmDialog(true)} className="bg-blue-600 hover:bg-blue-700 text-white shadow-md gap-2">
+                <Play className="h-4 w-4" /> Iniciar Proceso
+              </Button>
+              <Button size="lg" onClick={() => { setAutoCompletarResult(null); setShowAutoCompletarDialog(true); }} className="bg-orange-500 hover:bg-orange-600 text-white shadow-md gap-2">
+                <Wand2 className="h-4 w-4" /> Auto-Completar (Rescate)
+              </Button>
+              <Link href="/secretaria/vista-global">
+                <Button size="lg" variant="outline" className="gap-2 border-slate-300">
+                  <Eye className="h-4 w-4" /> Vista Global
+                </Button>
+              </Link>
+            </div>
           </div>
 
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
@@ -340,6 +380,53 @@ export default function SecretariaDashboard() {
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Modal Auto-Completar */}
+      <Dialog open={showAutoCompletarDialog} onOpenChange={(o) => { if (!isAutoCompleting) setShowAutoCompletarDialog(o); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Wand2 className="h-5 w-5 text-orange-500" />
+              Auto-Completar Horarios (Rescate)
+            </DialogTitle>
+            <DialogDescription className="pt-3">
+              {!autoCompletarResult ? (
+                <>
+                  Esto llenará automáticamente <strong>todos los horarios faltantes</strong> usando el algoritmo del motor.
+                  <br /><br />
+                  Los bloques ya asignados por los docentes <strong>se conservarán</strong>. Solo se completarán las horas pendientes. Al finalizar, todos los turnos quedarán marcados como <strong>FINALIZADO</strong>.
+                  <br /><br />
+                  <span className="text-orange-700 font-medium">¿Deseas continuar?</span>
+                </>
+              ) : (
+                <div className="space-y-3 pt-1">
+                  <div className="flex items-center gap-2 text-green-700">
+                    <CheckCircle2 className="h-5 w-5" />
+                    <span className="font-semibold">Auto-completado finalizado</span>
+                  </div>
+                  <div className="bg-slate-50 rounded-lg p-4 space-y-2 text-sm text-slate-700">
+                    <div className="flex justify-between"><span>Bloques nuevos generados:</span><strong>{autoCompletarResult.bloques_nuevos}</strong></div>
+                    <div className="flex justify-between"><span>Cobertura total:</span><strong>{autoCompletarResult.porcentaje}%</strong></div>
+                    <div className="flex justify-between"><span>Componentes sin colocar:</span><strong className={autoCompletarResult.infactibles > 0 ? "text-red-600" : "text-green-600"}>{autoCompletarResult.infactibles}</strong></div>
+                  </div>
+                </div>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-4">
+            {!autoCompletarResult ? (
+              <>
+                <Button variant="outline" onClick={() => setShowAutoCompletarDialog(false)} disabled={isAutoCompleting}>Cancelar</Button>
+                <Button onClick={handleAutoCompletar} disabled={isAutoCompleting} className="bg-orange-500 hover:bg-orange-600 text-white">
+                  {isAutoCompleting ? <><RefreshCcw className="h-4 w-4 animate-spin mr-2" />Generando...</> : <><Wand2 className="h-4 w-4 mr-2" />Sí, auto-completar</>}
+                </Button>
+              </>
+            ) : (
+              <Button onClick={() => setShowAutoCompletarDialog(false)} className="bg-slate-700 hover:bg-slate-800 text-white">Cerrar</Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Modal de Confirmación */}
       <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>

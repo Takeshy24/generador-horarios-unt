@@ -306,6 +306,7 @@ def generar(
     docentes: list[DocenteDomain],
     aulas: list[AulaDomain],
     plantilla: tuple[BloqueReferencial, ...] | None = None,
+    estado_inicial: list[SlotAsignado] | None = None,
 ) -> ResultadoGeneracion:
     """Genera el horario para los componentes dados."""
     t0 = _time.perf_counter()
@@ -314,7 +315,7 @@ def generar(
     componentes_map: dict[int, ComponenteDomain] = {c.id: c for c in componentes}
     docentes_map: dict[int, DocenteDomain] = {d.id: d for d in docentes}
 
-    estado: list[SlotAsignado] = []
+    estado: list[SlotAsignado] = list(estado_inicial) if estado_inicial else []
     infactibles: list[InfactibilidadInfo] = []
 
     if plantilla:
