@@ -91,7 +91,7 @@ export function VistaPorCiclo({
 }: {
   semestreId: number;
   ciclo: number;
-  onCicloChange: (c: number) => void;
+  onCicloChange?: (c: number) => void;
 }) {
   const { data: session } = useSession();
   const [bloques,       setBloques]       = useState<BloqueAPI[]>([]);
@@ -125,29 +125,41 @@ export function VistaPorCiclo({
 
   return (
     <div className="space-y-4">
-      {/* Selector de ciclo */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <span className="text-sm font-medium text-gray-700">Ciclo:</span>
-        <div className="flex gap-1 flex-wrap">
-          {CICLOS.map(c => (
-            <button
-              key={c}
-              onClick={() => onCicloChange(c)}
-              className={[
-                "px-3 py-1 rounded text-sm font-semibold border transition-colors",
-                ciclo === c
-                  ? "bg-blue-600 border-blue-600 text-white"
-                  : "bg-white border-gray-200 text-gray-600 hover:bg-gray-50",
-              ].join(" ")}
-            >
-              {CICLO_ROMANO[c]}
-            </button>
-          ))}
+      {/* Selector de ciclo — solo en modo editable */}
+      {onCicloChange && (
+        <div className="flex items-center gap-3 flex-wrap">
+          <span className="text-sm font-medium text-gray-700">Ciclo:</span>
+          <div className="flex gap-1 flex-wrap">
+            {CICLOS.map(c => (
+              <button
+                key={c}
+                onClick={() => onCicloChange(c)}
+                className={[
+                  "px-3 py-1 rounded text-sm font-semibold border transition-colors",
+                  ciclo === c
+                    ? "bg-blue-600 border-blue-600 text-white"
+                    : "bg-white border-gray-200 text-gray-600 hover:bg-gray-50",
+                ].join(" ")}
+              >
+                {CICLO_ROMANO[c]}
+              </button>
+            ))}
+          </div>
+          <span className="text-xs text-muted-foreground ml-auto">
+            {bloques.length} bloques · {ciclo}° ciclo
+          </span>
         </div>
-        <span className="text-xs text-muted-foreground ml-auto">
-          {bloques.length} bloques · {ciclo}° ciclo
-        </span>
-      </div>
+      )}
+
+      {/* Encabezado de solo lectura */}
+      {!onCicloChange && (
+        <div className="flex items-center justify-between">
+          <h3 className="text-base font-semibold text-gray-800">
+            Ciclo {CICLO_ROMANO[ciclo]}
+          </h3>
+          <span className="text-xs text-muted-foreground">{bloques.length} bloques</span>
+        </div>
+      )}
 
       {loading ? (
         <div className="flex items-center justify-center h-64 text-muted-foreground animate-pulse">

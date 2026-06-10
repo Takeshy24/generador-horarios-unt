@@ -51,6 +51,34 @@ export default function DeclaracionCargaPage() {
   const [turnoEstado, setTurnoEstado] = useState<string>("PENDIENTE");
   const [horasLectivas, setHorasLectivas] = useState<number>(0);
   const [topeRegimen, setTopeRegimen] = useState<number>(40);
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  // Descarga PDF con Authorization header (window.open no lo envía)
+  const downloadPdf = async (url: string, filename: string) => {
+    if (!token) return;
+    setIsDownloading(true);
+    try {
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setErrorMsg(err.detail || "Error al generar el PDF");
+        return;
+      }
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(blobUrl);
+    } catch {
+      setErrorMsg("Error de red al descargar el PDF");
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
   const form = useForm<FormValues>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -206,10 +234,14 @@ export default function DeclaracionCargaPage() {
               <Button 
                 variant="outline" 
                 className="mt-3 bg-white text-green-700 border-green-600 hover:bg-green-50"
-                onClick={() => window.open(`${API}/api/horario/pdf/mis-formatos?semestre_id=${semestre?.id}&token=${token}`, "_blank")}
+                disabled={isDownloading}
+                onClick={() => downloadPdf(
+                  `${API}/api/horario/pdf/mis-formatos?semestre_id=${semestre?.id}`,
+                  `formatos_oficiales.pdf`
+                )}
               >
-                <Download className="w-4 h-4 mr-2" />
-                Descargar Formatos Oficiales (PDF)
+                {isDownloading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+                {isDownloading ? "Generando PDF..." : "Descargar Formatos Oficiales (PDF)"}
               </Button>
             )}
           </div>
@@ -361,7 +393,10 @@ export default function DeclaracionCargaPage() {
             isFinalizado={isFinalizado}
             isFinishing={isFinishing}
             onFinalizar={handleFinalizar}
-            onDownload={() => window.open(`${API}/api/horario/pdf/mis-formatos?semestre_id=${semestre?.id}&token=${token}`, "_blank")}
+            onDownload={() => downloadPdf(
+              `${API}/api/horario/pdf/mis-formatos?semestre_id=${semestre?.id}`,
+              `formatos_oficiales.pdf`
+            )}
           />
         </div>
       </div>

@@ -2,7 +2,7 @@ from typing import List, Optional
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
-from sqlalchemy import select, update
+from sqlalchemy import select, update, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth_routes import get_current_user
@@ -51,7 +51,7 @@ async def get_carga_no_lectiva(
     declaracion = (await db.execute(stmt)).scalar_one_or_none()
 
     docente = (await db.execute(select(Docente).where(Docente.id == current_user.docente_id))).scalar_one()
-    tope = TOPES_REGIMEN.get(docente.regimen, 40)
+    tope = TOPES_REGIMEN.get(docente.regimen.value, 40)
 
     bloques = (await db.execute(
         select(HorarioBloque)
@@ -117,7 +117,7 @@ async def save_carga_no_lectiva(
 
     # 2. Get Docente info to know Regimen
     docente = (await db.execute(select(Docente).where(Docente.id == current_user.docente_id))).scalar_one()
-    tope = TOPES_REGIMEN.get(docente.regimen, 40)
+    tope = TOPES_REGIMEN.get(docente.regimen.value, 40)
 
     # 3. Calculate Lectiva from HorarioBloque
     bloques = (await db.execute(
@@ -165,7 +165,6 @@ async def save_carga_no_lectiva(
         await db.flush() # Para obtener ID
 
     # 5. Insert new activities
-    from sqlalchemy import delete
     # En caso flush hiciera el delete anterior, nos aseguramos insertando
     for act in payload.actividades:
         nueva_act = ActividadNoLectiva(
@@ -207,7 +206,7 @@ async def finalizar_declaracion(
 
     # 2. Get Docente and DeclaracionCarga
     docente = (await db.execute(select(Docente).where(Docente.id == current_user.docente_id))).scalar_one()
-    tope = TOPES_REGIMEN.get(docente.regimen, 40)
+    tope = TOPES_REGIMEN.get(docente.regimen.value, 40)
 
     # Actualizar horas lectivas por si el docente guardó bloques después de guardar no-lectivas
     bloques = (await db.execute(
@@ -229,12 +228,12 @@ async def finalizar_declaracion(
     horas_no_lectivas = declaracion.horas_no_lectivas if declaracion else 0
     horas_totales = horas_lectivas + horas_no_lectivas
 
-    # 3. MATCH VALIDATION (STRICT)
-    if horas_totales != tope:
+    # Validación: no superar el tope del régimen (no requerir exacto para flexibilidad)
+    if horas_totales > tope:
         raise HTTPException(
             status_code=400,
-            detail=f"Tus horas deben sumar exactamente {tope}h (Régimen {docente.regimen.value}). "
-                   f"Actualmente tienes {horas_totales}h ({horas_lectivas}h lectivas, {horas_no_lectivas}h no lectivas)."
+            detail=f"Superas el tope de {tope}h (Régimen {docente.regimen.value}). "
+                   f"Actualmente tienes {horas_totales}h ({horas_lectivas}h lectivas + {horas_no_lectivas}h no lectivas)."
         )
 
     # 4. Success! Mark everything as Final
@@ -259,14 +258,24 @@ async def finalizar_declaracion(
 
     turno.estado = EstadoTurnoEnum.finalizado
 
-    # Generar DeclaracionJurada DB record
-    dj = DeclaracionJurada(
-        docente_id=current_user.docente_id,
-        semestre_id=semestre_id,
-        horas_lectivas_totales=horas_lectivas,
-        horas_no_lectivas_totales=horas_no_lectivas
-    )
-    db.add(dj)
+    # Upsert DeclaracionJurada — evita UniqueViolationError si ya existe
+    dj_existente = (await db.execute(
+        select(DeclaracionJurada).where(
+            DeclaracionJurada.docente_id == current_user.docente_id,
+            DeclaracionJurada.semestre_id == semestre_id,
+        )
+    )).scalar_one_or_none()
+
+    if dj_existente:
+        dj_existente.horas_lectivas_totales   = horas_lectivas
+        dj_existente.horas_no_lectivas_totales = horas_no_lectivas
+    else:
+        db.add(DeclaracionJurada(
+            docente_id=current_user.docente_id,
+            semestre_id=semestre_id,
+            horas_lectivas_totales=horas_lectivas,
+            horas_no_lectivas_totales=horas_no_lectivas,
+        ))
 
     await db.commit()
     return {"ok": True, "mensaje": "Declaración finalizada exitosamente. Ya puedes descargar tus formatos."}

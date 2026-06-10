@@ -241,7 +241,7 @@ async def _cargar_estado_para_validacion(
 
         estado.append(SlotAsignado(
             componente_id=comp.id,
-            dia=b.dia.value,
+            dia=b.dia.value if hasattr(b.dia, "value") else b.dia,
             hora_inicio=b.hora_inicio,
             hora_fin=b.hora_fin,
             aula_id=b.aula_id,
@@ -979,7 +979,7 @@ async def auto_completar_horario(
     estado_inicial = [
         SlotAsignado(
             componente_id=b.componente_id,
-            dia=b.dia.value,
+            dia=b.dia.value if hasattr(b.dia, "value") else b.dia,
             hora_inicio=b.hora_inicio,
             hora_fin=b.hora_fin,
             aula_id=b.aula_id,
@@ -987,7 +987,7 @@ async def auto_completar_horario(
         for b in bloques_existentes
     ]
     ids_existentes = {
-        (b.componente_id, b.dia.value, b.hora_inicio, b.hora_fin, b.aula_id)
+        (b.componente_id, b.dia.value if hasattr(b.dia, "value") else b.dia, b.hora_inicio, b.hora_fin, b.aula_id)
         for b in bloques_existentes
     }
 
@@ -1115,13 +1115,14 @@ async def ocupacion_general(
     return [
         {
             "id": b.HorarioBloque.id,
-            "dia": b.HorarioBloque.dia.value,
+            "dia": b.HorarioBloque.dia.value if hasattr(b.HorarioBloque.dia, "value") else b.HorarioBloque.dia,
             "hora_inicio": b.HorarioBloque.hora_inicio.strftime("%H:%M"),
             "hora_fin": b.HorarioBloque.hora_fin.strftime("%H:%M"),
             "aula_id": b.HorarioBloque.aula_id,
             "tipo_componente": b.ComponenteAProgramar.tipo.value,
             "ciclo": b.Curso.ciclo,
-            "docente_id": b.ComponenteAProgramar.docente_id
+            "docente_id": b.ComponenteAProgramar.docente_id,
+            "curso_nombre": b.Curso.nombre,
         }
         for b in bloques
     ]
@@ -1301,7 +1302,7 @@ async def guardar_bloque_bidding(
     estado_slots = [
         SlotAsignado(
             componente_id=b.componente_id,
-            dia=b.dia.value,
+            dia=b.dia.value if hasattr(b.dia, "value") else b.dia,
             hora_inicio=b.hora_inicio,
             hora_fin=b.hora_fin,
             aula_id=b.aula_id,

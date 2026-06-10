@@ -14,14 +14,16 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
-const DIAS = ["LUNES", "MARTES", "MIERCOLES", "JUEVES", "VIERNES", "SABADO"];
+const DIAS = ["LUN", "MAR", "MIE", "JUE", "VIE", "SAB"];
+const DIAS_LABELS: Record<string, string> = { LUN: "LUNES", MAR: "MARTES", MIE: "MIERCOLES", JUE: "JUEVES", VIE: "VIERNES", SAB: "SABADO" };
 const TODAS_HORAS = Array.from({ length: 15 }, (_, i) => i + 7); // 7 a 21
 const TIPO_BADGES: Record<string, string> = { T: "bg-blue-100 text-blue-800", P: "bg-green-100 text-green-800", L: "bg-purple-100 text-purple-800" };
+
 
 type SemestreInfo = { id: number; codigo: string; estado: string };
 type TurnoInfo = { id: number; hora_inicio: string; hora_fin: string; estado: string };
 type ComponenteCarga = { componente_id: number; curso_nombre: string; seccion: string; tipo_componente: string; horas_totales: number; horas_ubicadas: number; horas_pendientes: number; duracion_bloque: number; ciclo: number; tipo_aula_requerida: string; };
-type Ocupacion = { id: number; dia: string; hora_inicio: string; hora_fin: string; aula_id: number; tipo_componente: string; ciclo: number; docente_id: number; };
+type Ocupacion = { id: number; dia: string; hora_inicio: string; hora_fin: string; aula_id: number; tipo_componente: string; ciclo: number; docente_id: number; curso_nombre: string; };
 type Aula = { id: number; codigo: string; tipo: string; capacidad: number; };
 
 export default function MiHorarioBiddingPage() {
@@ -100,7 +102,7 @@ export default function MiHorarioBiddingPage() {
 
   // Modals & Actions
   const handleCellClick = (dia: string, hora: number) => {
-    if (turno?.estado !== "EN_CURSO") return;
+    if (turno?.estado !== "en_curso") return;
     if (!selectedComponent) return alert("Primero selecciona un curso de tu carga pendiente (Barra Lateral).");
     if (selectedComponent.horas_pendientes <= 0) return alert("Este curso ya tiene todas sus horas asignadas.");
     setCellClicked({ dia, hora });
@@ -115,7 +117,7 @@ export default function MiHorarioBiddingPage() {
     setSaveError(null);
     try {
       const startH = String(cellClicked.hora).padStart(2, '0') + ":00";
-      const endH = String(cellClicked.hora + selectedComponent.duracion_bloque).padStart(2, '0') + ":00";
+      const endH = String(cellClicked.hora + selectedComponent.duracion_bloque - 1).padStart(2, '0') + ":50";
       
       const payload = {
         semestre_id: semestre.id,
@@ -172,7 +174,7 @@ export default function MiHorarioBiddingPage() {
       </div>
     );
     
-    if (turno.estado === "PENDIENTE") {
+    if (turno.estado === "pendiente") {
       const inicio = new Date(turno.hora_inicio);
       const diffStr = inicio > now ? `${Math.ceil((inicio.getTime() - now.getTime()) / 60000)} min` : "Pronto";
       return (
@@ -183,7 +185,7 @@ export default function MiHorarioBiddingPage() {
       );
     }
     
-    if (turno.estado === "EN_CURSO") {
+    if (turno.estado === "en_curso") {
       const fin = new Date(turno.hora_fin);
       const diff = Math.max(0, fin.getTime() - now.getTime());
       const m = Math.floor(diff / 60000).toString().padStart(2, '0');
@@ -214,28 +216,32 @@ export default function MiHorarioBiddingPage() {
     return ocupacion.filter(o => {
       const hIni = parseInt(o.hora_inicio.split(":")[0]);
       const hFin = parseInt(o.hora_fin.split(":")[0]);
-      return o.dia === dia && hora >= hIni && hora < hFin;
+      // hFin es la ÚLTIMA hora ocupada ("09:50" → 9), inclusive
+      return o.dia === dia && hora >= hIni && hora <= hFin;
     });
   };
 
   const checkConflict = (dia: string, hora: number, sc: ComponenteCarga): { hasConflict: boolean, reason: string } => {
     const startH = hora;
+    // endH exclusivo: primer hora libre tras el bloque
     const endH = hora + sc.duracion_bloque;
     
     if (endH > 22) return { hasConflict: true, reason: "Fuera de horario" };
 
     const overlapping = ocupacion.filter(o => {
       const oIni = parseInt(o.hora_inicio.split(":")[0]);
+      // oFin es INCLUSIVO ("09:50" → 9), por eso comparamos startH > oFin (no >=)
       const oFin = parseInt(o.hora_fin.split(":")[0]);
-      return o.dia === dia && !(endH <= oIni || startH >= oFin);
+      return o.dia === dia && !(endH <= oIni || startH > oFin);
     });
 
     for (const b of overlapping) {
-      if (b.docente_id === docenteId) return { hasConflict: true, reason: "Cruce contigo mismo" };
+      if (b.docente_id === docenteId) return { hasConflict: true, reason: `❌ Tu mismo: ${b.curso_nombre}` };
       
       if (b.ciclo === sc.ciclo) {
         if (!(b.tipo_componente === "L" && sc.tipo_componente === "L")) {
-          return { hasConflict: true, reason: `Cruce con C-${b.ciclo} (${b.tipo_componente})` };
+          const nombre = b.curso_nombre.length > 28 ? b.curso_nombre.substring(0, 26) + "…" : b.curso_nombre;
+          return { hasConflict: true, reason: `⚠ ${nombre} (C${b.ciclo}-${b.tipo_componente})` };
         }
       }
     }
@@ -273,13 +279,13 @@ export default function MiHorarioBiddingPage() {
                 return (
                   <div 
                     key={c.componente_id}
-                    onClick={() => !isComplete && turno?.estado === "EN_CURSO" && setSelectedComponent(c)}
+                    onClick={() => !isComplete && turno?.estado === "en_curso" && setSelectedComponent(c)}
                     className={`
                       p-3 rounded-lg border transition-all relative overflow-hidden
                       ${isComplete ? 'bg-slate-50 border-slate-200 opacity-60 cursor-not-allowed' : 'cursor-pointer'}
                       ${isSelected && !isComplete ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200 shadow-sm' : ''}
-                      ${!isSelected && !isComplete && turno?.estado === "EN_CURSO" ? 'hover:border-blue-300 hover:bg-slate-50 bg-white border-slate-200 shadow-sm' : ''}
-                      ${!isSelected && !isComplete && turno?.estado !== "EN_CURSO" ? 'bg-white border-slate-200 opacity-70' : ''}
+                      ${!isSelected && !isComplete && turno?.estado === "en_curso" ? 'hover:border-blue-300 hover:bg-slate-50 bg-white border-slate-200 shadow-sm' : ''}
+                      ${!isSelected && !isComplete && turno?.estado !== "en_curso" ? 'bg-white border-slate-200 opacity-70' : ''}
                     `}
                   >
                     <div className="flex justify-between items-start mb-1">
@@ -323,7 +329,7 @@ export default function MiHorarioBiddingPage() {
                   <tr className="bg-slate-50">
                     <th className="border border-slate-200 px-2 py-3 text-xs font-semibold text-slate-500 w-16 text-center">Hora</th>
                     {DIAS.map(d => (
-                      <th key={d} className="border border-slate-200 px-2 py-3 text-xs font-semibold text-slate-700 min-w-[120px] text-center">{d}</th>
+                      <th key={d} className="border border-slate-200 px-2 py-3 text-xs font-semibold text-slate-700 min-w-[120px] text-center">{DIAS_LABELS[d]}</th>
                     ))}
                   </tr>
                 </thead>
@@ -345,7 +351,7 @@ export default function MiHorarioBiddingPage() {
                         if (isSpanned && !mainBlock) return null; // Será absorbido por el rowSpan del bloque de arriba
 
                         if (mainBlock) {
-                          const duration = parseInt(mainBlock.hora_fin.split(":")[0]) - parseInt(mainBlock.hora_inicio.split(":")[0]);
+                          const duration = parseInt(mainBlock.hora_fin.split(":")[0]) - parseInt(mainBlock.hora_inicio.split(":")[0]) + 1;
                           const isMine = mainBlock.docente_id === docenteId;
                           
                           if (isMine) {
@@ -356,7 +362,7 @@ export default function MiHorarioBiddingPage() {
                                     <Badge className={`text-[10px] px-1 ${TIPO_BADGES[mainBlock.tipo_componente] || 'bg-gray-100 text-gray-800'}`}>
                                       {mainBlock.tipo_componente}
                                     </Badge>
-                                    {turno?.estado === "EN_CURSO" && (
+                                    {turno?.estado === "en_curso" && (
                                       <button 
                                         onClick={() => handleDeleteBloque(mainBlock.id)}
                                         className="text-red-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
@@ -371,11 +377,15 @@ export default function MiHorarioBiddingPage() {
                               </td>
                             );
                           } else {
+                            const nombreCorto = mainBlock.curso_nombre.length > 22
+                              ? mainBlock.curso_nombre.substring(0, 20) + "…"
+                              : mainBlock.curso_nombre;
                             return (
                               <td key={dia} rowSpan={duration} className="border border-slate-200 p-1 align-top bg-slate-100/50">
-                                <div className="h-full border border-slate-200 bg-slate-100 rounded flex flex-col p-2 opacity-60">
-                                  <Lock className="h-4 w-4 text-slate-400 mb-1" />
-                                  <span className="text-xs font-medium text-slate-500">Ocupado</span>
+                                <div className="h-full border border-slate-200 bg-slate-100 rounded flex flex-col p-2 opacity-75">
+                                  <Lock className="h-3 w-3 text-slate-400 mb-1" />
+                                  <span className="text-[10px] font-semibold text-slate-600 leading-tight">{nombreCorto}</span>
+                                  <span className="text-[9px] text-slate-400 mt-auto">{mainBlock.tipo_componente} · C{mainBlock.ciclo}</span>
                                 </div>
                               </td>
                             );
@@ -384,7 +394,7 @@ export default function MiHorarioBiddingPage() {
 
                         // Empty cell
                         let conflictMsg = "";
-                        let isSelectable = turno?.estado === "EN_CURSO" && !!selectedComponent;
+                        let isSelectable = turno?.estado === "en_curso" && !!selectedComponent;
                         
                         if (isSelectable && selectedComponent) {
                            const conflict = checkConflict(dia, hora, selectedComponent);
