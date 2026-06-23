@@ -1,28 +1,157 @@
-claude# Python
-__pycache__/
-*.py[cod]
-*.pyo
-.venv/
-venv/
+# ============================================================
+#  generador-horarios-unt — .gitignore
+#  Stack: Next.js 15 · FastAPI · PostgreSQL · Alembic
+# ============================================================
+
+
+# ────────────────────────────────────────────────────────────
+#  VARIABLES DE ENTORNO  (nunca subir credenciales)
+# ────────────────────────────────────────────────────────────
 .env
-*.egg-info/
-dist/
-build/
+.env.*
+!.env.example
+!.env.*.example
 
-# Node
-node_modules/
-.next/
-.env.local
+
+# ────────────────────────────────────────────────────────────
+#  FRONTEND — Next.js 15
+# ────────────────────────────────────────────────────────────
+frontend/.next/
+frontend/out/
+frontend/build/
+frontend/.vercel/
+frontend/node_modules/
+frontend/.pnpm-store/
+frontend/yarn-error.log
+frontend/npm-debug.log*
+frontend/pnpm-debug.log*
+
+# Next.js cache & telemetry
+frontend/.next/cache/
+frontend/.swc/
+frontend/.turbo/
+
+# Typescript build info
+frontend/*.tsbuildinfo
+frontend/next-env.d.ts
+
+# ────────────────────────────────────────────────────────────
+#  BACKEND — Python / FastAPI
+# ────────────────────────────────────────────────────────────
+backend/venv/
+backend/.venv/
+backend/env/
+backend/__pycache__/
+backend/**/__pycache__/
+backend/**/*.pyc
+backend/**/*.pyo
+backend/**/*.pyd
+backend/.Python
+backend/pip-log.txt
+backend/pip-delete-this-directory.txt
+
+# Distribución / packaging
+backend/dist/
+backend/build/
+backend/*.egg-info/
+backend/.eggs/
+backend/MANIFEST
+
+# Testing
+backend/.pytest_cache/
+backend/.coverage
+backend/htmlcov/
+backend/.tox/
+backend/.mypy_cache/
+backend/.ruff_cache/
+
+# ────────────────────────────────────────────────────────────
+#  ALEMBIC — migraciones generadas localmente
+# ────────────────────────────────────────────────────────────
+# Mantén versions/ en git, excluye solo artefactos locales
+backend/alembic/versions/__pycache__/
+
+# ────────────────────────────────────────────────────────────
+#  BASE DE DATOS
+# ────────────────────────────────────────────────────────────
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+pg_dump/
+backups/
+
+# ────────────────────────────────────────────────────────────
+#  LOGS
+# ────────────────────────────────────────────────────────────
+logs/
 *.log
+*.log.*
 
-# IDEs
-.vscode/
-.idea/
-*.swp
-
-# OS
-.DS_Store
+# ────────────────────────────────────────────────────────────
+#  SISTEMA OPERATIVO
+# ────────────────────────────────────────────────────────────
+# Windows
 Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
 
-# Alembic (no ignorar versiones)
-# alembic/versions/*.py  <- incluir en git
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Linux
+*~
+
+# ────────────────────────────────────────────────────────────
+#  EDITORES / IDEs
+# ────────────────────────────────────────────────────────────
+.vscode/settings.json
+.vscode/launch.json
+.vscode/extensions.json
+!.vscode/extensions.json.example
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# ────────────────────────────────────────────────────────────
+#  UPLOADS / ARCHIVOS GENERADOS
+# ────────────────────────────────────────────────────────────
+uploads/
+media/
+static/generated/
+
+# ────────────────────────────────────────────────────────────
+#  REPORTES / EXPORTS TEMPORALES
+# ────────────────────────────────────────────────────────────
+*.pdf
+*.xlsx
+*.csv
+!frontend/public/**/*.pdf
+
+# ────────────────────────────────────────────────────────────
+#  SECRETS / CERTIFICADOS
+# ────────────────────────────────────────────────────────────
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+.secrets/
+
+# ────────────────────────────────────────────────────────────
+#  MISC
+# ────────────────────────────────────────────────────────────
+.cache/
+tmp/
+temp/
+.tmp/
